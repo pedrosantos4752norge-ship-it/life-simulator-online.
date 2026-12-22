@@ -292,3 +292,23 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
  .survival-3d .climate-test{top:88px;max-width:180px}
  .survival-3d .survival-panels{top:101px}
 }
+
+/* Analog movement joystick: isolated touch surface, independent from camera-look drag */
+.survival-3d .mobile-3d-controls{pointer-events:none;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;padding:0 14px;box-sizing:border-box}
+.survival-3d .mobile-3d-controls .move-pad{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:clamp(112px,27vw,148px);height:clamp(112px,27vw,148px);touch-action:none;user-select:none;-webkit-user-select:none}
+.survival-3d .analog-stick{position:relative;width:100%;height:100%;border:1px solid rgba(226,241,210,.45);border-radius:50%;background:radial-gradient(circle,rgba(34,54,35,.58),rgba(8,19,11,.76));box-shadow:inset 0 2px 14px #0008,0 5px 18px #0005;touch-action:none}
+.survival-3d .analog-ring{position:absolute;inset:18%;border:1px dashed rgba(224,239,210,.23);border-radius:50%;pointer-events:none}
+.survival-3d .analog-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;margin-left:-21.5%;margin-top:-21.5%;border:1px solid #e7f4d4b8;border-radius:50%;background:linear-gradient(145deg,rgba(190,224,145,.94),rgba(76,112,65,.96));box-shadow:0 3px 12px #0009,inset 0 1px 5px #ffffff66;pointer-events:none;will-change:transform}
+.survival-3d .mobile-3d-controls .look-pad{pointer-events:auto;align-items:end}
+@media(max-width:768px){
+ .survival-3d .mobile-3d-controls{left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));padding:0 10px}
+ .survival-3d .mobile-3d-controls .move-pad{width:clamp(104px,26vw,138px);height:clamp(104px,26vw,138px)}
+ .survival-3d .mobile-3d-controls .look-pad{display:flex;flex-direction:column;gap:5px}
+ .survival-3d .mobile-3d-controls .look-pad button{width:76px;height:31px}
+ .survival-3d .mobile-3d-controls .look-pad .sprint-control{width:76px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .survival-3d .mobile-3d-controls{left:0;right:0;bottom:calc(43px + env(safe-area-inset-bottom));padding:0 12px}
+ .survival-3d .mobile-3d-controls .move-pad{width:clamp(88px,20vh,112px);height:clamp(88px,20vh,112px)}
+ .survival-3d .mobile-3d-controls .look-pad button{width:70px;height:27px}
+}
