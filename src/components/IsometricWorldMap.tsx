@@ -59,9 +59,6 @@ export function IsometricWorldMap() {
           <linearGradient id="map-ground" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#284432"/><stop offset="1" stopColor="#172b24"/>
           </linearGradient>
-          <filter id="tile-shadow" x="-30%" y="-30%" width="160%" height="180%">
-            <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#07120c" floodOpacity=".55"/>
-          </filter>
         </defs>
         <rect width="900" height="560" fill="url(#map-ground)"/>
         <path d="M0 430 Q180 340 310 430 T610 400 T900 430 V560 H0Z" fill="#1b342a" opacity=".55"/>
@@ -70,7 +67,7 @@ export function IsometricWorldMap() {
           const points = `${x},${y-15} ${x+30},${y} ${x},${y+15} ${x-30},${y}`;
           const selectedHere = selected?.col === tile.col && selected?.row === tile.row;
           return <g key={`${tile.col}-${tile.row}`} className="iso-tile" onClick={() => setSelected(tile)}>
-            <polygon points={points} fill={terrainColors[tile.terrain]} stroke={selectedHere ? "#e5ff9d" : "#243e2d"} strokeWidth={selectedHere ? 3 : 1.2} filter="url(#tile-shadow)"/>
+            <polygon points={points} fill={terrainColors[tile.terrain]} stroke={selectedHere ? "#e5ff9d" : "#243e2d"} strokeWidth={selectedHere ? 3 : 1.2}/>
             <path d={`M${x-27} ${y+1} L${x} ${y+14} L${x+27} ${y+1}`} fill="none" stroke="#ffffff" opacity=".08"/>
             {tile.terrain === "water" && <path d={`M${x-14} ${y-2} q7 -4 14 0 t14 0`} stroke="#9bd5db" strokeWidth="2" fill="none" opacity=".8" pointerEvents="none"/>}
             {tile.terrain === "forest" && tree(x, y-9, .72)}
