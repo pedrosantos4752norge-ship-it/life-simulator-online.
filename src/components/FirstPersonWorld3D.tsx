@@ -26,7 +26,7 @@ export function FirstPersonWorld3D({ playerName = "Explorador" }: { playerName?:
   const sun=new THREE.DirectionalLight("#f5e7c2",2.1);sun.position.set(-22,34,14);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.0003;scene.add(sun);
   let seed=991;const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
   const mat=(color:string,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-  const soil=mat("#302b20"),leafMats=["#173b27","#1d4a2d","#285a35","#376a3b","#477344"].map(c=>mat(c)),bark=mat("#493324"),rootMat=mat("#60432c"),rockMat=mat("#73766d"),fernMat=mat("#397a43"),vineMat=mat("#315a35"),stickMat=mat("#755035"),stoneMat=mat("#92988f");
+  const soil=mat("#302b20"),leafMats=["#173b27","#1d4a2d","#285a35","#376a3b","#477344"].map(c=>mat(c)),bark=mat("#493324"),rootMat=mat("#60432c"),fernMat=mat("#397a43"),vineMat=mat("#315a35"),stickMat=mat("#755035"),stoneMat=mat("#92988f");
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,190),soil);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.08,-48);floor.receiveShadow=true;scene.add(floor);
   // Leaf litter, dark soil patches and exposed roots.
   const litterGeo=new THREE.PlaneGeometry(.35,.19);const litterMat=["#65543a","#887047","#4f5632","#a18a58"].map(c=>new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide}));
