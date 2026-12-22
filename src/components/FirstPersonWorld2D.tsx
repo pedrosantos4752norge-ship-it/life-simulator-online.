@@ -153,7 +153,7 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
       setMessage("Para fabricar o kit de coleta: 2 madeiras, 2 pedras e 1 corda.");
       return;
     }
-    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, kit: old.axe + 1 }));
+    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, kit: old.kit + 1 }));
     setMessage("Kit de coleta fabricado! Novas possibilidades de coleta serão adicionadas.");
   }, [inventory]);
 
@@ -352,9 +352,9 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
       <div className="survival-objective"><small>PRIMEIRO OBJETIVO</small><b>Encontre materiais para fabricar ferramentas</b><span>Madeira · Pedra · Fibras</span></div>
 
       <div className="survival-actions">
-        <button onClick={() => setShowInventory((v) => !v)}>MOCHILA <b>{inventory.wood + inventory.stone + inventory.fiber + inventory.berries + inventory.rope + inventory.axe}</b></button>
+        <button onClick={() => setShowInventory((v) => !v)}>MOCHILA <b>{inventory.wood + inventory.stone + inventory.fiber + inventory.berries + inventory.rope + inventory.kit}</b></button>
         <button onClick={() => craft("rope")}>FABRICAR CORDA</button>
-        <button onClick={() => craft("kit")}>FABRICAR MACHADO</button>
+        <button onClick={() => craft("kit")}>FABRICAR KIT DE COLETA</button>
       </div>
 
       {showInventory && <aside className="survival-inventory"><div className="inventory-title">INVENTÁRIO <button onClick={() => setShowInventory(false)}>×</button></div><div className="inventory-grid">{(Object.keys(LABELS) as Array<keyof Inventory>).map((key) => <div key={key}><span>{LABELS[key]}</span><b>{inventory[key]}</b></div>)}</div><div className="inventory-tools"><button onClick={eat}>COMER FRUTA</button><button onClick={drink}>BEBER ÁGUA</button></div></aside>}
