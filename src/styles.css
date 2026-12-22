@@ -35,3 +35,16 @@
 .selected-terrain strong,.selected-terrain small{display:block}
 .selected-terrain strong{font-size:9px;color:#e2ebdc}.selected-terrain small{font-size:8px;color:#8c9d8c;margin-top:4px}
 @media(max-width:700px){.world-map-top{align-items:flex-start;flex-direction:column;padding:12px}.world-map-tools{width:100%;justify-content:space-between}.iso-map-wrap{height:330px}.iso-map{width:145%;max-width:none;margin-left:-22.5%}.world-map-bottom{align-items:flex-start;flex-direction:column;padding:12px}.selected-terrain{border-left:0;border-top:1px solid #34483a;padding:10px 0 0;min-width:0;width:100%}.map-legend{gap:10px}}
+
+/* Layout stabilization and mobile map fix */
+html,body,#root{width:100%;min-height:100%;overflow-x:hidden}
+.app-shell{width:100%;max-width:100vw;overflow-x:clip}
+.main-content{min-width:0}
+.page{width:100%;min-width:0}
+.world-screen{width:100%;max-width:100%;min-width:0}
+.iso-map-wrap{width:100%;height:clamp(300px,42vw,500px);display:flex;align-items:center;justify-content:center}
+.iso-map{width:100%;height:100%;max-width:100%;margin:0;object-fit:contain;display:block}
+.world-map-top,.world-map-bottom{min-width:0;flex-wrap:wrap}
+.selected-terrain{min-width:0}
+@media(max-width:900px){.main-content{margin-left:220px}.page{padding-left:18px;padding-right:18px}}
+@media(max-width:650px){.main-content{margin-left:0;width:100%}.page{padding:22px 12px 18px}.iso-map-wrap{height:300px}.iso-map{width:100%;height:100%;margin:0}.world-map-top{gap:9px}.world-map-heading{font-size:8px}.world-sector{font-size:7px}.map-legend{gap:9px}.map-legend span{font-size:7px}.selected-terrain{width:100%;overflow-wrap:anywhere}.topbar{min-width:0}.top-actions{min-width:0}.server-pill{white-space:nowrap}}
