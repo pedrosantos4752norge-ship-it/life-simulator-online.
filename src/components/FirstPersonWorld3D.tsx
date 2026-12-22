@@ -44,7 +44,6 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
   for(let i=0;i<230;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.65+rand()*.65,1),leafMats[Math.floor(rand()*leafMats.length)]);const bx=(rand()-.5)*102,bz=-rand()*140;bush.position.set(bx,terrainHeight(bx,bz)+.5,bz);bush.scale.set(1.35,.9,1.2);bush.castShadow=true;scene.add(bush)}
   const trees:TreeTarget[]=[];
   const cutMat=new THREE.MeshStandardMaterial({color:"#24170f",roughness:1});
-  const rootGeo=new THREE.CylinderGeometry(.045,.22,1,6);
   const makeTree=(x:number,z:number,scale:number,random:()=>number,register:boolean)=>{
    const group=new THREE.Group(),body=new THREE.Group();const trunkRadius=.34*scale,height=7.2*scale;
    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(trunkRadius*.72,trunkRadius*1.75,height,12,5),barkMats[Math.floor(random()*barkMats.length)]);
