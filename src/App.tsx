@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Activity, ArrowUpRight, Building2, Compass, Factory, Gem, Globe2, Hammer, Landmark, Leaf, Menu, Pickaxe, Store, Users, Wallet, X, Plus, Map, BriefcaseBusiness, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { IsometricWorldMap } from "./components/IsometricWorldMap";
 
 const navigation = [
   { label: "Visão do mundo", icon: Globe2 }, { label: "Territórios", icon: Compass },
@@ -127,7 +128,7 @@ export default function App() {
         <section className="welcome-row"><div><div className="eyebrow">O COMEÇO DE UMA CIVILIZAÇÃO</div><h1>{active==="Visão do mundo"?"O mundo começa aqui.":active}</h1><p>Um universo construído, administrado e transformado pelos próprios jogadores.</p></div><div className="date-chip"><Activity size={15}/> ONLINE · V0.3</div></section>
         {notice && <div className="notice"><span className="status-dot"/>{notice}</div>}
         {active==="Visão do mundo" && <>
-          <section className="hero"><div className="hero-content"><div className="hero-label"><span/> NOVO MUNDO · ERA 01</div><h2>Antes das cidades,<br/><em>existem possibilidades.</em></h2><p>Terras inexploradas. Recursos desconhecidos. Uma economia ainda por nascer. O futuro desta civilização depende de quem decidir construí-la.</p><button className="primary-button" onClick={()=>setActive("Territórios")}>Explorar o mundo <ArrowUpRight size={17}/></button></div><div className="hero-coordinate">WORLD SECTOR 001 <span>·</span> UNDEVELOPED</div></section>
+          <IsometricWorldMap />
           <section className="stats-grid"><div className="stat-card"><Map/><span>TERRITÓRIOS NO BANCO</span><strong>{count(territories.length)}</strong></div><div className="stat-card"><Gem/><span>RECURSOS REGISTRADOS</span><strong>{count(totalResources)}</strong></div><div className="stat-card"><BriefcaseBusiness/><span>EMPRESAS</span><strong>{count(companies.length)}</strong></div><div className="stat-card"><Hammer/><span>PROJETOS</span><strong>{count(projects.length)}</strong></div></section>
           <section className="section-heading"><div><div className="eyebrow">PRIMEIRAS OPORTUNIDADES</div><h2>Um mundo por desenvolver</h2></div><span>DADOS DO SUPABASE</span></section>
           <section className="feature-grid">{[{title:"Terras para explorar",detail:"Consulte territórios cadastrados no mundo.",icon:Compass,tag:"Mundo",page:"Territórios"},{title:"Recursos naturais",detail:"Acompanhe depósitos registrados no banco.",icon:Gem,tag:"Exploração",page:"Recursos"},{title:"Primeiras empresas",detail:"Registre negócios associados à sua conta.",icon:Factory,tag:"Economia",page:"Empresas"}].map(({title,detail,icon:Icon,tag,page},index)=><article className="feature-card" key={title}><div className="feature-top"><span className="feature-icon"><Icon size={20}/></span><span className="feature-tag">{tag}</span></div><div className="feature-index">0{index+1}</div><h3>{title}</h3><p>{detail}</p><button onClick={()=>setActive(page)}>Acessar seção <ArrowUpRight size={15}/></button></article>)}</section>
