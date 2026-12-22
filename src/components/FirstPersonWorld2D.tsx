@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
 type ResourceKind = "wood" | "stone" | "fiber" | "berries";
 type WorldObject = { id: string; kind: ResourceKind; x: number; y: number; amount: number; collected: boolean };
@@ -72,6 +73,7 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
   const [dayTime, setDayTime] = useState(8);
   const [collectedIds, setCollectedIds] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
+  const hudUpdateRef = useRef(0);
 
   useEffect(() => {
     try {
@@ -134,29 +136,26 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
   }, [getTarget]);
 
   const craft = useCallback((item: "rope" | "axe") => {
-    setInventory((old) => {
-      if (item === "rope") {
-        if (old.fiber < 3) { setMessage("Faltam 3 fibras vegetais para fabricar uma corda."); return old; }
-        setMessage("Corda fabricada! Você avançou na cadeia de fabricação.");
-        return { ...old, fiber: old.fiber - 3, rope: old.rope + 1 };
-      }
-      if (old.wood < 2 || old.stone < 2 || old.rope < 1) {
-        setMessage("Para fabricar o machado: 2 madeiras, 2 pedras e 1 corda.");
-        return old;
-      }
-      setMessage("Machado fabricado! Novas possibilidades de coleta serão adicionadas.");
-      return { ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, axe: old.axe + 1 };
-    });
-  }, []);
+    if (item === "rope") {
+      if (inventory.fiber < 3) { setMessage("Faltam 3 fibras vegetais para fabricar uma corda."); return; }
+      setInventory((old) => ({ ...old, fiber: old.fiber - 3, rope: old.rope + 1 }));
+      setMessage("Corda fabricada! Você avançou na cadeia de fabricação.");
+      return;
+    }
+    if (inventory.wood < 2 || inventory.stone < 2 || inventory.rope < 1) {
+      setMessage("Para fabricar o machado: 2 madeiras, 2 pedras e 1 corda.");
+      return;
+    }
+    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, axe: old.axe + 1 }));
+    setMessage("Machado fabricado! Novas possibilidades de coleta serão adicionadas.");
+  }, [inventory]);
 
   const eat = useCallback(() => {
-    setInventory((old) => {
-      if (old.berries < 1) { setMessage("Você não tem frutas para comer."); return old; }
-      setSurvival((s) => ({ ...s, hunger: Math.min(100, s.hunger + 28) }));
-      setMessage("Você comeu frutas e recuperou parte da fome.");
-      return { ...old, berries: old.berries - 1 };
-    });
-  }, []);
+    if (inventory.berries < 1) { setMessage("Você não tem frutas para comer."); return; }
+    setInventory((old) => ({ ...old, berries: old.berries - 1 }));
+    setSurvival((s) => ({ ...s, hunger: Math.min(100, s.hunger + 28) }));
+    setMessage("Você comeu frutas e recuperou parte da fome.");
+  }, [inventory]);
 
   const drink = useCallback(() => {
     const p = playerRef.current;
@@ -213,8 +212,13 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
       if (!isWall(p.x, p.y + moveY)) p.y += moveY;
       if (running && forward !== 0) p.stamina = Math.max(0, p.stamina - 20 * delta);
       else p.stamina = Math.min(100, p.stamina + 13 * delta);
-      setIsRunning(running && forward !== 0);
-      setStamina(Math.round(p.stamina));
+      if (timestamp - hudUpdateRef.current > 120) {
+        hudUpdateRef.current = timestamp;
+        setIsRunning(running && forward !== 0);
+        setStamina(Math.round(p.stamina));
+        const target = getTarget();
+        setNearby((old) => old?.id === target?.id ? old : target);
+      }
 
       if (elapsedRef.current > 18) {
         elapsedRef.current = 0;
@@ -225,9 +229,6 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
         });
         setDayTime((t) => (t + 0.22) % 24);
       }
-      const target = getTarget();
-      setNearby((old) => old?.id === target?.id ? old : target);
-
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
       sky.addColorStop(0, "#6b9b9b");
       sky.addColorStop(1, "#d2c9a2");
@@ -320,7 +321,7 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
     return `${hour}:${minute}`;
   }, [dayTime]);
 
-  const hold = (key: string, value: boolean) => (event: React.PointerEvent<HTMLButtonElement>) => {
+  const hold = (key: string, value: boolean) => (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
     keysRef.current[key] = value;
   };
