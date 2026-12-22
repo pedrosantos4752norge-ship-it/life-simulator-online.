@@ -242,3 +242,17 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
  .survival-3d .mobile-3d-controls .look-pad button{width:68px;height:25px}
  .survival-3d .hotbar-slot{width:29px;height:29px}
 }
+
+
+/* Weather test controls */
+.survival-3d .climate-test{position:absolute;z-index:9;right:14px;bottom:calc(58px + env(safe-area-inset-bottom));display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:310px;pointer-events:auto}
+.survival-3d .climate-test button{border:1px solid #d5e9c477;border-radius:6px;background:rgba(9,19,11,.86);color:#edf5e8;padding:7px 9px;font-size:7px;font-weight:900;letter-spacing:.4px}
+@media(max-width:768px){
+ .survival-3d .climate-test{right:8px;bottom:calc(162px + env(safe-area-inset-bottom));max-width:150px;gap:4px}
+ .survival-3d .climate-test button{padding:6px 7px;font-size:6px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .survival-3d .climate-test{right:96px;bottom:calc(7px + env(safe-area-inset-bottom));max-width:240px}
+ .survival-3d .climate-test button{padding:5px 7px;font-size:6px}
+ .survival-3d .survival-message{bottom:calc(53px + env(safe-area-inset-bottom))}
+}
