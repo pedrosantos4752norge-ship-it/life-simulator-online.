@@ -1,376 +1,70 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
-type ResourceKind = "wood" | "stone" | "fiber" | "berries";
-type WorldObject = { id: string; kind: ResourceKind; x: number; y: number; amount: number; collected: boolean };
-type Player = { x: number; y: number; angle: number; stamina: number };
-type Survival = { health: number; hunger: number; thirst: number };
-type Inventory = Record<ResourceKind | "rope" | "kit", number>;
-
-const MAP = [
-  "111111111111111111",
-  "100000000000000001",
-  "100000000000000001",
-  "100010000000100001",
-  "100010000000100001",
-  "100000000000000001",
-  "100000010000000001",
-  "100000010000000001",
-  "100000000000000001",
-  "100001000000010001",
-  "100001000000010001",
-  "100000000000000001",
-  "100000000100000001",
-  "100000000100000001",
-  "100000000000000001",
-  "100000000000000001",
-  "100000000000000001",
-  "111111111111111111",
+type Kind = "tree" | "stone" | "fiber" | "berries" | "clay";
+type Obj = { id:string; kind:Kind; x:number; y:number; amount:number; hits:number; fallen:boolean; collected:boolean };
+type Animal = { id:string; species:"deer"|"boar"|"fox"|"rabbit"; x:number; y:number; vx:number; vy:number; mood:number; timer:number };
+type Player = { x:number; y:number; angle:number; stamina:number };
+type Bag = Record<Kind|"rope"|"kit"|"shelter"|"fire",number>;
+type Stats = { health:number; hunger:number; thirst:number };
+const W=42,H=32;
+const START:Obj[]=[
+{id:"t1",kind:"tree",x:7,y:5,amount:3,hits:0,fallen:false,collected:false},{id:"t2",kind:"tree",x:12,y:8,amount:3,hits:0,fallen:false,collected:false},{id:"t3",kind:"tree",x:5,y:14,amount:3,hits:0,fallen:false,collected:false},{id:"t4",kind:"tree",x:18,y:12,amount:3,hits:0,fallen:false,collected:false},{id:"t5",kind:"tree",x:25,y:6,amount:3,hits:0,fallen:false,collected:false},{id:"t6",kind:"tree",x:34,y:18,amount:3,hits:0,fallen:false,collected:false},
+{id:"r1",kind:"stone",x:9,y:11,amount:3,hits:0,fallen:false,collected:false},{id:"r2",kind:"stone",x:16,y:18,amount:3,hits:0,fallen:false,collected:false},{id:"r3",kind:"stone",x:31,y:7,amount:3,hits:0,fallen:false,collected:false},
+{id:"f1",kind:"fiber",x:10,y:16,amount:5,hits:0,fallen:false,collected:false},{id:"f2",kind:"fiber",x:20,y:7,amount:5,hits:0,fallen:false,collected:false},{id:"f3",kind:"fiber",x:29,y:22,amount:5,hits:0,fallen:false,collected:false},
+{id:"b1",kind:"berries",x:14,y:5,amount:3,hits:0,fallen:false,collected:false},{id:"b2",kind:"berries",x:21,y:15,amount:3,hits:0,fallen:false,collected:false},{id:"c1",kind:"clay",x:28,y:10,amount:3,hits:0,fallen:false,collected:false},{id:"c2",kind:"clay",x:37,y:24,amount:3,hits:0,fallen:false,collected:false}
 ];
-
-const START_OBJECTS: WorldObject[] = [
-  { id: "tree-1", kind: "wood", x: 5.4, y: 2.8, amount: 3, collected: false },
-  { id: "tree-2", kind: "wood", x: 8.4, y: 4.5, amount: 3, collected: false },
-  { id: "tree-3", kind: "wood", x: 13.5, y: 6.5, amount: 3, collected: false },
-  { id: "rock-1", kind: "stone", x: 3.4, y: 7.2, amount: 2, collected: false },
-  { id: "rock-2", kind: "stone", x: 11.3, y: 11.5, amount: 2, collected: false },
-  { id: "fiber-1", kind: "fiber", x: 6.5, y: 11.2, amount: 4, collected: false },
-  { id: "fiber-2", kind: "fiber", x: 14.2, y: 13.2, amount: 4, collected: false },
-  { id: "berry-1", kind: "berries", x: 9.2, y: 8.2, amount: 3, collected: false },
-  { id: "berry-2", kind: "berries", x: 3.2, y: 14.2, amount: 3, collected: false },
+const ANIMALS:Animal[]=[
+{id:"deer-a",species:"deer",x:15,y:10,vx:.2,vy:.1,mood:0,timer:2},{id:"deer-b",species:"deer",x:19,y:19,vx:-.1,vy:.2,mood:0,timer:3},{id:"boar-a",species:"boar",x:24,y:12,vx:.1,vy:-.1,mood:0,timer:2},{id:"fox-a",species:"fox",x:32,y:13,vx:-.2,vy:.1,mood:0,timer:3},{id:"rabbit-a",species:"rabbit",x:11,y:22,vx:.1,vy:.1,mood:0,timer:1}
 ];
-
-const EMPTY_INVENTORY: Inventory = { wood: 0, stone: 0, fiber: 0, berries: 0, rope: 0, kit: 0 };
-const LABELS: Record<ResourceKind | "rope" | "kit", string> = {
-  wood: "Madeira", stone: "Pedra", fiber: "Fibras", berries: "Frutas", rope: "Corda", kit: "Kit de coleta",
-};
-
-function wrapAngle(value: number) {
-  while (value > Math.PI) value -= Math.PI * 2;
-  while (value < -Math.PI) value += Math.PI * 2;
-  return value;
-}
-
-function isWall(x: number, y: number) {
-  const row = MAP[Math.floor(y)];
-  return !row || row[Math.floor(x)] !== "0";
-}
-
-export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?: string }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const playerRef = useRef<Player>({ x: 2.5, y: 2.5, angle: 0.12, stamina: 100 });
-  const objectsRef = useRef<WorldObject[]>(START_OBJECTS.map((o) => ({ ...o })));
-  const keysRef = useRef<Record<string, boolean>>({});
-  const lastFrameRef = useRef(0);
-  const elapsedRef = useRef(0);
-  const [inventory, setInventory] = useState<Inventory>(EMPTY_INVENTORY);
-  const [survival, setSurvival] = useState<Survival>({ health: 100, hunger: 100, thirst: 100 });
-  const [stamina, setStamina] = useState(100);
-  const [message, setMessage] = useState("Explore a floresta e encontre seus primeiros materiais.");
-  const [nearby, setNearby] = useState<WorldObject | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
-  const [showInventory, setShowInventory] = useState(false);
-  const [dayTime, setDayTime] = useState(8);
-  const [collectedIds, setCollectedIds] = useState<string[]>([]);
-  const [saved, setSaved] = useState(false);
-  const [loadedSave, setLoadedSave] = useState(false);
-  const hudUpdateRef = useRef(0);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("evolucao-season-01-save");
-      if (raw) {
-        const data = JSON.parse(raw);
-        if (data.inventory) setInventory({ ...EMPTY_INVENTORY, ...data.inventory });
-        if (data.survival) setSurvival(data.survival);
-        if (Array.isArray(data.collectedIds)) {
-          setCollectedIds(data.collectedIds);
-          objectsRef.current = objectsRef.current.map((o) => ({ ...o, collected: data.collectedIds.includes(o.id) }));
-        }
-        if (data.player && Number.isFinite(data.player.x) && Number.isFinite(data.player.y)) {
-          playerRef.current.x = data.player.x;
-          playerRef.current.y = data.player.y;
-          playerRef.current.angle = data.player.angle || 0;
-        }
-        setSaved(true);
-      }
-    } catch {
-      try { localStorage.removeItem("evolucao-season-01-save"); } catch { /* storage unavailable */ }
-    } finally {
-      setLoadedSave(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!loadedSave) return;
-    try {
-      localStorage.setItem("evolucao-season-01-save", JSON.stringify({
-        inventory, survival, collectedIds,
-        player: { x: playerRef.current.x, y: playerRef.current.y, angle: playerRef.current.angle },
-      }));
-    } catch { /* storage unavailable */ }
-  }, [inventory, survival, collectedIds, loadedSave]);
-
-  const getTarget = useCallback(() => {
-    const p = playerRef.current;
-    let best: WorldObject | null = null;
-    let bestDistance = 2.6;
-    for (const object of objectsRef.current) {
-      if (object.collected) continue;
-      const dx = object.x - p.x;
-      const dy = object.y - p.y;
-      const distance = Math.hypot(dx, dy);
-      const direction = Math.atan2(dy, dx);
-      if (distance < bestDistance && Math.abs(wrapAngle(direction - p.angle)) < 0.48) {
-        best = object;
-        bestDistance = distance;
-      }
-    }
-    return best;
-  }, []);
-
-  const interact = useCallback(() => {
-    const target = getTarget();
-    if (!target) {
-      setMessage("Não há recursos próximos à sua frente.");
-      return;
-    }
-    target.collected = true;
-    setInventory((old) => ({ ...old, [target.kind]: old[target.kind] + target.amount }));
-    setCollectedIds((old) => [...old, target.id]);
-    setMessage(`Você coletou ${target.amount} unidade(s) de ${LABELS[target.kind].toLowerCase()}.`);
-    setNearby(null);
-  }, [getTarget]);
-
-  const craft = useCallback((item: "rope" | "kit") => {
-    if (item === "rope") {
-      if (inventory.fiber < 3) { setMessage("Faltam 3 fibras vegetais para fabricar uma corda."); return; }
-      setInventory((old) => ({ ...old, fiber: old.fiber - 3, rope: old.rope + 1 }));
-      setMessage("Corda fabricada! Você avançou na cadeia de fabricação.");
-      return;
-    }
-    if (inventory.wood < 2 || inventory.stone < 2 || inventory.rope < 1) {
-      setMessage("Para fabricar o kit de coleta: 2 madeiras, 2 pedras e 1 corda.");
-      return;
-    }
-    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, kit: old.kit + 1 }));
-    setMessage("Kit de coleta fabricado! Novas possibilidades de coleta serão adicionadas.");
-  }, [inventory]);
-
-  const eat = useCallback(() => {
-    if (inventory.berries < 1) { setMessage("Você não tem frutas para comer."); return; }
-    setInventory((old) => ({ ...old, berries: old.berries - 1 }));
-    setSurvival((s) => ({ ...s, hunger: Math.min(100, s.hunger + 28) }));
-    setMessage("Você comeu frutas e recuperou parte da fome.");
-  }, [inventory]);
-
-  const drink = useCallback(() => {
-    const p = playerRef.current;
-    const nearWater = Math.hypot(p.x - 10.8, p.y - 15.1) < 3.2;
-    if (!nearWater) { setMessage("Procure o lago ao sul para coletar água."); return; }
-    setSurvival((s) => ({ ...s, thirst: Math.min(100, s.thirst + 35) }));
-    setMessage("Você bebeu água do lago.");
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
-      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", "e", "i"].includes(key)) event.preventDefault();
-      keysRef.current[key] = true;
-      if (key === "e" && !event.repeat) interact();
-      if (key === "i" && !event.repeat) setShowInventory((v) => !v);
-    };
-    const onKeyUp = (event: KeyboardEvent) => { keysRef.current[event.key.toLowerCase()] = false; };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); };
-  }, [interact]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d", { alpha: false });
-    if (!canvas || !ctx) return;
-    let frame = 0;
-    const render = (timestamp: number) => {
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const w = width;
-      const h = height;
-      const p = playerRef.current;
-      const delta = Math.min((timestamp - (lastFrameRef.current || timestamp)) / 1000, 0.05);
-      lastFrameRef.current = timestamp;
-      elapsedRef.current += delta;
-
-      const forward = (keysRef.current.w || keysRef.current.arrowup ? 1 : 0) - (keysRef.current.s || keysRef.current.arrowdown ? 1 : 0);
-      const strafe = (keysRef.current.d ? 1 : 0) - (keysRef.current.a ? 1 : 0);
-      const turn = (keysRef.current.arrowright ? 1 : 0) - (keysRef.current.arrowleft ? 1 : 0);
-      const running = !!keysRef.current.shift && p.stamina > 1;
-      const speed = running ? 2.35 : 1.45;
-      p.angle += turn * 1.9 * delta;
-      const moveX = (Math.cos(p.angle) * forward + Math.cos(p.angle + Math.PI / 2) * strafe) * speed * delta;
-      const moveY = (Math.sin(p.angle) * forward + Math.sin(p.angle + Math.PI / 2) * strafe) * speed * delta;
-      if (!isWall(p.x + moveX, p.y)) p.x += moveX;
-      if (!isWall(p.x, p.y + moveY)) p.y += moveY;
-      if (running && forward !== 0) p.stamina = Math.max(0, p.stamina - 20 * delta);
-      else p.stamina = Math.min(100, p.stamina + 13 * delta);
-      if (timestamp - hudUpdateRef.current > 120) {
-        hudUpdateRef.current = timestamp;
-        setIsRunning(running && forward !== 0);
-        setStamina(Math.round(p.stamina));
-        const target = getTarget();
-        setNearby((old) => old?.id === target?.id ? old : target);
-      }
-
-      if (elapsedRef.current > 18) {
-        elapsedRef.current = 0;
-        setSurvival((s) => {
-          const hunger = Math.max(0, s.hunger - 1.6);
-          const thirst = Math.max(0, s.thirst - 2.2);
-          return { health: hunger === 0 || thirst === 0 ? Math.max(0, s.health - 2) : Math.min(100, s.health + (s.health < 100 ? 0.15 : 0)), hunger, thirst };
-        });
-        setDayTime((t) => (t + 0.22) % 24);
-      }
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
-      sky.addColorStop(0, "#6b9b9b");
-      sky.addColorStop(1, "#d2c9a2");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h * 0.52);
-      const ground = ctx.createLinearGradient(0, h * 0.45, 0, h);
-      ground.addColorStop(0, "#7a7650");
-      ground.addColorStop(1, "#293c29");
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, h * 0.45, w, h * 0.55);
-      ctx.fillStyle = "#d7d29b";
-      ctx.beginPath(); ctx.arc(w * 0.78, h * 0.19, Math.max(13, w * 0.018), 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#718d69";
-      ctx.fillRect(0, h * 0.46, w, 2);
-
-      const rays = Math.max(120, Math.floor(w * 0.42));
-      const depthBuffer = new Float32Array(rays);
-      const fov = Math.PI / 3;
-      for (let i = 0; i < rays; i++) {
-        const rayAngle = p.angle - fov / 2 + (i / rays) * fov;
-        const rayX = Math.cos(rayAngle);
-        const rayY = Math.sin(rayAngle);
-        let distance = 0.04;
-        let hitX = 0;
-        let hitY = 0;
-        while (distance < 18) {
-          hitX = p.x + rayX * distance;
-          hitY = p.y + rayY * distance;
-          if (isWall(hitX, hitY)) break;
-          distance += 0.035;
-        }
-        const corrected = distance * Math.cos(rayAngle - p.angle);
-        depthBuffer[i] = corrected;
-        const wallHeight = Math.min(h * 1.7, h * 0.82 / Math.max(0.12, corrected));
-        const stripeW = w / rays + 1;
-        const top = h * 0.5 - wallHeight * 0.5;
-        const shade = Math.max(35, 155 - corrected * 11);
-        const texture = Math.floor((hitX * 13 + hitY * 17) % 4);
-        ctx.fillStyle = `rgb(${Math.floor(shade * 0.64 + texture * 5)},${Math.floor(shade * 0.73 + texture * 4)},${Math.floor(shade * 0.53 + texture * 3)})`;
-        ctx.fillRect(i * stripeW, top, stripeW + 1, wallHeight);
-        ctx.fillStyle = "rgba(18,25,17,.17)";
-        ctx.fillRect(i * stripeW, top, 1, wallHeight);
-      }
-
-      const visible = objectsRef.current.filter((o) => !o.collected).map((o) => {
-        const dx = o.x - p.x;
-        const dy = o.y - p.y;
-        return { object: o, distance: Math.hypot(dx, dy), angle: wrapAngle(Math.atan2(dy, dx) - p.angle) };
-      }).filter((o) => Math.abs(o.angle) < fov * 0.65 && o.distance < 12).sort((a, b) => b.distance - a.distance);
-      for (const item of visible) {
-        const screenX = (0.5 + item.angle / fov) * w;
-        const rayIndex = Math.max(0, Math.min(rays - 1, Math.floor((screenX / w) * rays)));
-        if (item.distance > depthBuffer[rayIndex] + 0.15) continue;
-        const size = Math.min(h * 0.8, h * 0.72 / item.distance);
-        const baseY = h * 0.5 + size * 0.48;
-        if (item.object.kind === "wood") {
-          ctx.fillStyle = "#493a27"; ctx.fillRect(screenX - size * .09, baseY - size * .48, size * .18, size * .48);
-          ctx.fillStyle = "#315d37"; ctx.beginPath(); ctx.arc(screenX, baseY - size * .58, size * .29, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#4f7b45"; ctx.beginPath(); ctx.arc(screenX - size * .12, baseY - size * .66, size * .18, 0, Math.PI * 2); ctx.fill();
-        } else if (item.object.kind === "stone") {
-          ctx.fillStyle = "#777d72"; ctx.beginPath(); ctx.ellipse(screenX, baseY - size * .13, size * .27, size * .17, -.1, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#a7aa9a"; ctx.beginPath(); ctx.ellipse(screenX - size * .07, baseY - size * .2, size * .13, size * .08, -.2, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.fillStyle = item.object.kind === "berries" ? "#365b35" : "#4b7841";
-          ctx.beginPath(); ctx.ellipse(screenX, baseY - size * .12, size * .2, size * .13, 0, 0, Math.PI * 2); ctx.fill();
-          if (item.object.kind === "berries") {
-            ctx.fillStyle = "#b84f43"; ctx.beginPath(); ctx.arc(screenX - size * .08, baseY - size * .17, size * .045, 0, Math.PI * 2); ctx.arc(screenX + size * .07, baseY - size * .14, size * .045, 0, Math.PI * 2); ctx.fill();
-          } else {
-            ctx.strokeStyle = "#a3c56d"; ctx.lineWidth = Math.max(1, size * .035);
-            ctx.beginPath(); ctx.moveTo(screenX, baseY); ctx.lineTo(screenX - size * .1, baseY - size * .27); ctx.moveTo(screenX, baseY); ctx.lineTo(screenX + size * .13, baseY - size * .3); ctx.stroke();
-          }
-        }
-      }
-      // Gentle first-person hand/tool silhouette.
-      ctx.fillStyle = "rgba(24,28,22,.92)";
-      ctx.beginPath(); ctx.moveTo(w * .42, h); ctx.lineTo(w * .45, h * .83); ctx.lineTo(w * .56, h * .83); ctx.lineTo(w * .61, h); ctx.fill();
-      ctx.fillStyle = "#bd956d"; ctx.fillRect(w * .47, h * .89, w * .07, h * .11);
-      ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(w / 2, h / 2, 5, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "rgba(10,17,12,.28)"; ctx.fillRect(w / 2 - 1, h / 2 - 1, 2, 2);
-      frame = requestAnimationFrame(render);
-    };
-    frame = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(frame);
-  }, [getTarget]);
-
-  const timeLabel = useMemo(() => {
-    const hour = Math.floor(dayTime).toString().padStart(2, "0");
-    const minute = Math.floor((dayTime % 1) * 60).toString().padStart(2, "0");
-    return `${hour}:${minute}`;
-  }, [dayTime]);
-
-  const hold = (key: string, value: boolean) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    keysRef.current[key] = value;
-  };
-
-  return (
-    <main className="survival-game">
-      <canvas ref={canvasRef} className="first-person-canvas" aria-label="Visão em primeira pessoa do mundo de sobrevivência" />
-      <header className="survival-top">
-        <div className="survival-logo"><span>EV</span><div><b>EVOLUÇÃO</b><small>TEMPORADA 01 · O INÍCIO</small></div></div>
-        <div className="survival-time"><span className="sun-dot"/> {timeLabel} <i/> PLANÍCIE SELVAGEM</div>
-        <div className="survival-user">{playerName}</div>
-      </header>
-
-      <section className="survival-status">
-        <div className="survival-stat"><span>SAÚDE</span><div><i style={{ width: survival.health + "%" }}/></div><b>{Math.round(survival.health)}%</b></div>
-        <div className="survival-stat"><span>FOME</span><div><i className="hunger-fill" style={{ width: survival.hunger + "%" }}/></div><b>{Math.round(survival.hunger)}%</b></div>
-        <div className="survival-stat"><span>SEDE</span><div><i className="thirst-fill" style={{ width: survival.thirst + "%" }}/></div><b>{Math.round(survival.thirst)}%</b></div>
-        <div className="survival-stat"><span>ENERGIA</span><div><i className="energy-fill" style={{ width: stamina + "%" }}/></div><b>{stamina}%</b></div>
-      </section>
-
-      <div className="survival-objective"><small>PRIMEIRO OBJETIVO</small><b>Encontre materiais para fabricar ferramentas</b><span>Madeira · Pedra · Fibras</span></div>
-
-      <div className="survival-actions">
-        <button onClick={() => setShowInventory((v) => !v)}>MOCHILA <b>{inventory.wood + inventory.stone + inventory.fiber + inventory.berries + inventory.rope + inventory.kit}</b></button>
-        <button onClick={() => craft("rope")}>FABRICAR CORDA</button>
-        <button onClick={() => craft("kit")}>FABRICAR KIT DE COLETA</button>
-      </div>
-
-      {showInventory && <aside className="survival-inventory"><div className="inventory-title">INVENTÁRIO <button onClick={() => setShowInventory(false)}>×</button></div><div className="inventory-grid">{(Object.keys(LABELS) as Array<keyof Inventory>).map((key) => <div key={key}><span>{LABELS[key]}</span><b>{inventory[key]}</b></div>)}</div><div className="inventory-tools"><button onClick={eat}>COMER FRUTA</button><button onClick={drink}>BEBER ÁGUA</button></div></aside>}
-
-      {nearby && <button className="survival-interact" onClick={interact}>COLETAR {LABELS[nearby.kind].toUpperCase()} <span>＋</span></button>}
-      <div className="survival-message">{message}</div>
-
-      <div className="mobile-controls">
-        <div className="move-pad">
-          <button onPointerDown={hold("w", true)} onPointerUp={hold("w", false)} onPointerLeave={hold("w", false)} aria-label="Andar para frente">▲</button>
-          <div><button onPointerDown={hold("a", true)} onPointerUp={hold("a", false)} onPointerLeave={hold("a", false)} aria-label="Mover para esquerda">◀</button><button onPointerDown={hold("s", true)} onPointerUp={hold("s", false)} onPointerLeave={hold("s", false)} aria-label="Andar para trás">▼</button><button onPointerDown={hold("d", true)} onPointerUp={hold("d", false)} onPointerLeave={hold("d", false)} aria-label="Mover para direita">▶</button></div>
-        </div>
-        <div className="look-pad"><button onPointerDown={hold("arrowleft", true)} onPointerUp={hold("arrowleft", false)} onPointerLeave={hold("arrowleft", false)} aria-label="Olhar para esquerda">↶</button><button onPointerDown={hold("arrowright", true)} onPointerUp={hold("arrowright", false)} onPointerLeave={hold("arrowright", false)} aria-label="Olhar para direita">↷</button><button className="sprint-control" onPointerDown={hold("shift", true)} onPointerUp={hold("shift", false)} onPointerLeave={hold("shift", false)}>CORRER</button></div>
-      </div>
-
-      <footer className="survival-footer"><span><i/> MUNDO LOCAL · SALVAMENTO AUTOMÁTICO</span><span>{isRunning ? "CORRENDO" : saved ? "PROGRESSO RESTAURADO" : "TEMPORADA 01 · V0.1.0"}</span></footer>
-    </main>
-  );
+const EMPTY:Bag={tree:0,stone:0,fiber:0,berries:0,clay:0,rope:0,kit:0,shelter:0,fire:0};
+const LABEL:Record<keyof Bag,string>={tree:"Madeira",stone:"Pedra",fiber:"Fibras",berries:"Frutas",clay:"Argila",rope:"Corda",kit:"Kit de coleta",shelter:"Abrigo",fire:"Fogueira"};
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+const angleDiff=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+function biome(x:number,y:number){if(x>29&&y<14)return "desert";if(x>25&&y>17)return "rocky";if(x<8&&y>20)return "wetland";if(x>17&&x<28&&y<7)return "highland";return "forest"}
+function wall(x:number,y:number){return x<1||y<1||x>W-1||y>H-1}
+export function FirstPersonWorld2D({playerName="Explorador"}:{playerName?:string}){
+ const canvas=useRef<HTMLCanvasElement>(null),p=useRef<Player>({x:3.5,y:4.5,angle:.1,stamina:100});
+ const objects=useRef<Obj[]>(START.map(o=>({...o}))),animals=useRef<Animal[]>(ANIMALS.map(a=>({...a}))),keys=useRef<Record<string,boolean>>({});
+ const last=useRef(0),elapsed=useRef(0),hud=useRef(0);
+ const [bag,setBag]=useState<Bag>(EMPTY),[stats,setStats]=useState<Stats>({health:100,hunger:100,thirst:100});
+ const [stamina,setStamina]=useState(100),[near,setNear]=useState<Obj|null>(null),[notice,setNotice]=useState("Explore os biomas e reúna materiais para começar.");
+ const [inventoryOpen,setInventoryOpen]=useState(false),[craftOpen,setCraftOpen]=useState(false),[clock,setClock]=useState(8);
+ const [tech,setTech]=useState<"Natureza"|"Ferramentas"|"Era do Fogo">("Natureza"),[hasSave,setHasSave]=useState(false),[ready,setReady]=useState(false);
+ const [shelterBuilt,setShelterBuilt]=useState(false),[fireBuilt,setFireBuilt]=useState(false),[weather,setWeather]=useState<"Ensolarado"|"Chuva leve">("Ensolarado");
+ useEffect(()=>{try{const raw=localStorage.getItem("evolucao-season-01-save");if(raw){const d=JSON.parse(raw);if(d.bag)setBag({...EMPTY,...d.bag});else if(d.inventory)setBag({...EMPTY,...d.inventory,tree:d.inventory.wood||0});if(d.stats||d.survival)setStats(d.stats||d.survival);if(d.player&&Number.isFinite(d.player.x)){p.current.x=d.player.x;p.current.y=d.player.y;p.current.angle=d.player.angle||0}if(Array.isArray(d.objects))objects.current=d.objects;else if(Array.isArray(d.collectedIds))objects.current=objects.current.map(o=>({...o,collected:d.collectedIds.includes(o.id)}));if(Array.isArray(d.animals))animals.current=d.animals;setTech(d.tech||"Natureza");setShelterBuilt(!!d.shelterBuilt);setFireBuilt(!!d.fireBuilt);setHasSave(true)}}catch{try{localStorage.removeItem("evolucao-season-01-save")}catch{}}finally{setReady(true)}},[]);
+ useEffect(()=>{if(!ready)return;try{localStorage.setItem("evolucao-season-01-save",JSON.stringify({bag,stats,player:p.current,objects:objects.current,animals:animals.current,tech,shelterBuilt,fireBuilt}))}catch{}},[bag,stats,tech,shelterBuilt,fireBuilt,ready]);
+ const target=useCallback(()=>{const q=p.current;let best:Obj|null=null,dist=2.35;for(const o of objects.current){if(o.collected)continue;const d=Math.hypot(o.x-q.x,o.y-q.y),a=Math.atan2(o.y-q.y,o.x-q.x);if(d<dist&&Math.abs(angleDiff(a-q.angle))<.58){best=o;dist=d}}return best},[]);
+ const interact=useCallback(()=>{const o=target();if(!o){setNotice("Aproxime-se de um recurso e olhe diretamente para ele.");return}if(o.kind==="tree"&&!o.fallen){if(bag.kit<1){setNotice("Você precisa fabricar um kit de coleta antes de cortar árvores.");return}o.hits++;if(o.hits<3){setNotice("Impacto na árvore: "+o.hits+"/3. Continue trabalhando.");return}o.fallen=true;setNotice("A árvore caiu! A copa se desprendeu e a madeira pode ser recolhida.");return}o.collected=true;setBag(b=>({...b,[o.kind]:b[o.kind]+o.amount}));setNotice("Coletado: "+o.amount+" × "+LABEL[o.kind]+".");setNear(null)},[target,bag.kit]);
+ const craft=useCallback((item:"rope"|"kit"|"shelter"|"fire")=>{const recipes={rope:{fiber:3},kit:{tree:2,stone:2,rope:1},shelter:{tree:6,rope:2},fire:{tree:4,stone:3,fiber:2}};const r=recipes[item];for(const [k,v]of Object.entries(r))if(bag[k as keyof Bag]<v){setNotice("Faltam materiais: "+Object.entries(r).filter(([a,n])=>bag[a as keyof Bag]<n).map(([a,n])=>(n-bag[a as keyof Bag])+" "+LABEL[a as keyof Bag]).join(", ")+".");return}setBag(b=>{const next={...b};for(const [k,v]of Object.entries(r))next[k as keyof Bag]-=v;next[item]++;return next});if(item==="kit")setTech("Ferramentas");if(item==="shelter"){setShelterBuilt(true);setNotice("Abrigo montado com postes, amarrações e cobertura.");return}if(item==="fire"){setFireBuilt(true);setTech("Era do Fogo");setNotice("Fogueira acesa. Limite tecnológico da Temporada 01: Era do Fogo.");return}setNotice(item==="rope"?"Corda fabricada com fibras vegetais.":"Kit de coleta fabricado com madeira, pedra e corda.")},[bag]);
+ const eat=()=>{if(!bag.berries){setNotice("Você não tem frutas.");return}setBag(b=>({...b,berries:b.berries-1}));setStats(s=>({...s,hunger:Math.min(100,s.hunger+28)}));setNotice("Você comeu frutas silvestres.")};
+ const drink=()=>{const q=p.current;if(biome(q.x,q.y)!=="wetland"&&Math.hypot(q.x-8,q.y-25)>5){setNotice("Procure o rio no brejo ao sudoeste para beber água.");return}setStats(s=>({...s,thirst:Math.min(100,s.thirst+38)}));setNotice("Você bebeu água doce do rio.")};
+ useEffect(()=>{const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift","e","i","c"].includes(k))e.preventDefault();keys.current[k]=true;if(k==="e"&&!e.repeat)interact();if(k==="i"&&!e.repeat)setInventoryOpen(v=>!v);if(k==="c"&&!e.repeat)setCraftOpen(v=>!v)};const up=(e:KeyboardEvent)=>{keys.current[e.key.toLowerCase()]=false};window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)}},[interact]);
+ useEffect(()=>{const c=canvas.current,ctx=c?.getContext("2d",{alpha:false});if(!c||!ctx)return;let frame=0;const draw=(t:number)=>{const w=c.clientWidth,h=c.clientHeight,dpr=Math.min(devicePixelRatio||1,1.4);if(c.width!==Math.floor(w*dpr)||c.height!==Math.floor(h*dpr)){c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);const q=p.current,dt=Math.min((t-(last.current||t))/1000,.05);last.current=t;elapsed.current+=dt;
+ const forward=(keys.current.w||keys.current.arrowup?1:0)-(keys.current.s||keys.current.arrowdown?1:0),side=(keys.current.d?1:0)-(keys.current.a?1:0),turn=(keys.current.arrowright?1:0)-(keys.current.arrowleft?1:0),run=!!keys.current.shift&&q.stamina>1,speed=run?2.55:1.55;q.angle+=turn*2*dt;const dx=(Math.cos(q.angle)*forward+Math.cos(q.angle+Math.PI/2)*side)*speed*dt,dy=(Math.sin(q.angle)*forward+Math.sin(q.angle+Math.PI/2)*side)*speed*dt;if(!wall(q.x+dx,q.y))q.x+=dx;if(!wall(q.x,q.y+dy))q.y+=dy;q.stamina=run&&forward?Math.max(0,q.stamina-19*dt):Math.min(100,q.stamina+12*dt);
+ for(const a of animals.current){a.timer-=dt;const d=Math.hypot(a.x-q.x,a.y-q.y);if(d<4.3){a.mood=1;a.vx=(a.x-q.x)/(d||1)*.7;a.vy=(a.y-q.y)/(d||1)*.7}else{a.mood=0;if(a.timer<=0){a.timer=2+Math.random()*4;const ang=Math.random()*Math.PI*2;a.vx=Math.cos(ang)*.24;a.vy=Math.sin(ang)*.24}}a.x=clamp(a.x+a.vx*dt,2,W-2);a.y=clamp(a.y+a.vy*dt,2,H-2)}
+ if(t-hud.current>140){hud.current=t;setStamina(Math.round(q.stamina));const n=target();setNear(old=>old?.id===n?.id?old:n)}
+ if(elapsed.current>20){elapsed.current=0;setStats(s=>{const hunger=Math.max(0,s.hunger-1.1),thirst=Math.max(0,s.thirst-1.65);return{hunger,thirst,health:hunger===0||thirst===0?Math.max(0,s.health-1):s.health}});setClock(v=>(v+.25)%24);setWeather(v=>Math.random()<.16?(v==="Ensolarado"?"Chuva leve":"Ensolarado"):v)}
+ const current=biome(q.x,q.y),palettes:Record<string,[string,string,string,string]>={forest:["#7da6ad","#c7c6a2","#687d4a","#263b2b"],desert:["#8eb5c1","#e5c48e","#c9a45d","#8a6139"],rocky:["#8499a2","#b6b4a5","#777b70","#353b38"],wetland:["#71999d","#a7b99a","#587b5b","#203c39"],highland:["#91a9b1","#d1c6a4","#87916a","#3d5142"]},pal=palettes[current];
+ const sky=ctx.createLinearGradient(0,0,0,h*.56);sky.addColorStop(0,pal[0]);sky.addColorStop(1,pal[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.56);const floor=ctx.createLinearGradient(0,h*.45,0,h);floor.addColorStop(0,pal[2]);floor.addColorStop(1,pal[3]);ctx.fillStyle=floor;ctx.fillRect(0,h*.45,w,h*.55);
+ ctx.fillStyle=current==="desert"?"#b58b50":current==="highland"?"#65765e":"#405c42";ctx.beginPath();ctx.moveTo(0,h*.48);for(let x=0;x<=w;x+=w/12)ctx.lineTo(x,h*.39+Math.sin(x*.012+q.x)*h*(current==="highland"?.13:.045));ctx.lineTo(w,h*.53);ctx.lineTo(0,h*.53);ctx.fill();if(current==="wetland"){ctx.fillStyle="#6b9eaa";ctx.globalAlpha=.7;ctx.fillRect(w*.08,h*.51,w*.84,h*.04);ctx.globalAlpha=1}
+ const rays=Math.max(110,Math.floor(w*.38)),depth=new Float32Array(rays),fov=Math.PI/3;for(let i=0;i<rays;i++){const a=q.angle-fov/2+i/rays*fov,rx=Math.cos(a),ry=Math.sin(a);let d=.04,hx=0,hy=0;while(d<16){hx=q.x+rx*d;hy=q.y+ry*d;if(wall(hx,hy))break;d+=.045}const z=d*Math.cos(a-q.angle);depth[i]=z;const wh=Math.min(h*1.4,h*.74/Math.max(.13,z)),shade=Math.max(30,140-z*8);ctx.fillStyle="rgb("+(shade*.65|0)+","+(shade*.72|0)+","+(shade*.52|0)+")";ctx.fillRect(i*w/rays,h*.5-wh/2,w/rays+1,wh)}
+ const sprites:{d:number;a:number;type:"obj"|"animal";o?:Obj;animal?:Animal}[]=[];for(const o of objects.current)if(!o.collected){const d=Math.hypot(o.x-q.x,o.y-q.y),a=angleDiff(Math.atan2(o.y-q.y,o.x-q.x)-q.angle);if(Math.abs(a)<fov*.7&&d<13)sprites.push({d,a,type:"obj",o})}for(const a of animals.current){const d=Math.hypot(a.x-q.x,a.y-q.y),ang=angleDiff(Math.atan2(a.y-q.y,a.x-q.x)-q.angle);if(Math.abs(ang)<fov*.7&&d<12)sprites.push({d,a:ang,type:"animal",animal:a})}sprites.sort((a,b)=>b.d-a.d);
+ for(const s of sprites){const sx=(.5+s.a/fov)*w,ri=clamp(Math.floor(sx/w*rays),0,rays-1);if(s.d>depth[ri]+.2)continue;const size=Math.min(h*.65,h*.66/s.d),base=h*.5+size*.46;if(s.type==="obj"&&s.o){const o=s.o;if(o.kind==="tree"){if(o.fallen){ctx.save();ctx.translate(sx,base-size*.12);ctx.rotate(-.16);ctx.fillStyle="#60452d";ctx.fillRect(-size*.35,-size*.05,size*.7,size*.1);ctx.restore()}else{ctx.fillStyle="#61472e";ctx.fillRect(sx-size*.055,base-size*.5,size*.11,size*.5);ctx.fillStyle="#24563a";ctx.beginPath();ctx.arc(sx,base-size*.61,size*.29,0,Math.PI*2);ctx.fill();ctx.fillStyle="#43804b";ctx.beginPath();ctx.arc(sx-size*.13,base-size*.68,size*.18,0,Math.PI*2);ctx.fill();ctx.fillStyle="#659354";ctx.beginPath();ctx.arc(sx+size*.1,base-size*.57,size*.14,0,Math.PI*2);ctx.fill()}}else if(o.kind==="stone"||o.kind==="clay"){ctx.fillStyle=o.kind==="clay"?"#a96f4f":"#777d79";ctx.beginPath();ctx.ellipse(sx,base-size*.12,size*.25,size*.15,-.1,0,Math.PI*2);ctx.fill();ctx.fillStyle="#b0b0a0";ctx.beginPath();ctx.ellipse(sx-size*.06,base-size*.19,size*.11,size*.06,-.2,0,Math.PI*2);ctx.fill()}else{ctx.fillStyle="#426e42";ctx.beginPath();ctx.ellipse(sx,base-size*.12,size*.2,size*.12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=o.kind==="berries"?"#bf4d43":"#b3ca74";ctx.beginPath();ctx.arc(sx-size*.06,base-size*.17,size*.04,0,Math.PI*2);ctx.arc(sx+size*.07,base-size*.14,size*.04,0,Math.PI*2);ctx.fill()}}else if(s.animal){const a=s.animal,body=a.species==="deer"?"#98734c":a.species==="boar"?"#55463b":a.species==="fox"?"#bb6b37":"#aa9876";ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(sx,base-size*.19,size*.2,size*.12,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(sx+size*.15,base-size*.27,size*.07,0,Math.PI*2);ctx.fill();ctx.strokeStyle=body;ctx.lineWidth=Math.max(1,size*.025);for(let j=-1;j<=1;j+=2){ctx.beginPath();ctx.moveTo(sx+j*size*.1,base-size*.12);ctx.lineTo(sx+j*size*.12,base);ctx.stroke()}if(a.species==="deer"){ctx.strokeStyle="#e0d3aa";ctx.beginPath();ctx.moveTo(sx+size*.15,base-size*.34);ctx.lineTo(sx+size*.18,base-size*.47);ctx.lineTo(sx+size*.23,base-size*.5);ctx.moveTo(sx+size*.17,base-size*.42);ctx.lineTo(sx+size*.12,base-size*.49);ctx.stroke()}}}
+ ctx.fillStyle="#263027";ctx.beginPath();ctx.moveTo(w*.4,h);ctx.lineTo(w*.44,h*.86);ctx.lineTo(w*.55,h*.86);ctx.lineTo(w*.61,h);ctx.fill();ctx.fillStyle="#b98e69";ctx.fillRect(w*.47,h*.91,w*.07,h*.09);if(bag.kit>0){ctx.strokeStyle="#8d7650";ctx.lineWidth=Math.max(3,w*.008);ctx.beginPath();ctx.moveTo(w*.59,h*.97);ctx.lineTo(w*.65,h*.79);ctx.stroke();ctx.fillStyle="#aab0a2";ctx.fillRect(w*.62,h*.76,w*.09,h*.035)}ctx.strokeStyle="#fff9";ctx.beginPath();ctx.arc(w/2,h/2,5,0,Math.PI*2);ctx.stroke();frame=requestAnimationFrame(draw)};
+ frame=requestAnimationFrame(draw);return()=>cancelAnimationFrame(frame)},[target,bag.kit]);
+ const time=useMemo(()=>String(Math.floor(clock)).padStart(2,"0")+":"+String(Math.floor(clock%1*60)).padStart(2,"0"),[clock]);
+ const hold=(key:string,value:boolean)=>(e:ReactPointerEvent<HTMLButtonElement>)=>{e.preventDefault();keys.current[key]=value};
+ const currentBiome=biome(p.current.x,p.current.y),biomeName:Record<string,string>={forest:"Floresta",desert:"Deserto",rocky:"Montanhas",wetland:"Brejo e rio",highland:"Planalto"};
+ return <main className="survival-game"><canvas ref={canvas} className="first-person-canvas" aria-label="Mundo de sobrevivência em primeira pessoa"/>
+ <header className="survival-top"><div className="survival-logo"><span>EV</span><div><b>EVOLUÇÃO</b><small>TEMPORADA 01 · O INÍCIO</small></div></div><div className="survival-time"><span className="sun-dot"/>{time}<i/>{biomeName[currentBiome].toUpperCase()}</div><div className="survival-user">{playerName}</div></header>
+ <section className="survival-status">{(["health","hunger","thirst"] as const).map(k=><div className="survival-stat" key={k}><span>{k==="health"?"SAÚDE":k==="hunger"?"FOME":"SEDE"}</span><div><i className={k==="hunger"?"hunger-fill":k==="thirst"?"thirst-fill":""} style={{width:stats[k]+"%"}}/></div><b>{Math.round(stats[k])}%</b></div>)}<div className="survival-stat"><span>ENERGIA</span><div><i className="energy-fill" style={{width:stamina+"%"}}/></div><b>{stamina}%</b></div></section>
+ <div className="survival-objective"><small>EVOLUÇÃO · {tech.toUpperCase()}</small><b>{tech==="Era do Fogo"?"Limite da temporada alcançado":"Explore, colete e desenvolva ferramentas"}</b><span>{shelterBuilt?"Abrigo construído":"Construa um abrigo para se proteger"} · {fireBuilt?"Fogueira acesa":"Descubra como produzir fogo"}</span></div>
+ <div className="survival-actions"><button onClick={()=>setInventoryOpen(v=>!v)}>MOCHILA <b>{Object.values(bag).reduce((a,b)=>a+b,0)}</b></button><button onClick={()=>setCraftOpen(v=>!v)}>FABRICAÇÃO <b>⌄</b></button><button onClick={eat}>COMER FRUTA</button><button onClick={drink}>BEBER ÁGUA</button></div>
+ {inventoryOpen&&<aside className="survival-inventory"><div className="inventory-title">INVENTÁRIO <button onClick={()=>setInventoryOpen(false)}>×</button></div><div className="inventory-grid">{(Object.keys(LABEL) as (keyof Bag)[]).map(k=><div key={k}><span>{LABEL[k]}</span><b>{bag[k]}</b></div>)}</div></aside>}
+ {craftOpen&&<aside className="survival-inventory craft-panel"><div className="inventory-title">OFICINA PRIMITIVA <button onClick={()=>setCraftOpen(false)}>×</button></div><p className="craft-limit">Temporada 01: tecnologias disponíveis somente até a Era do Fogo.</p><div className="recipe"><b>Corda</b><small>3 fibras vegetais</small><button onClick={()=>craft("rope")}>FABRICAR</button></div><div className="recipe"><b>Kit de coleta</b><small>2 madeiras + 2 pedras + 1 corda</small><button onClick={()=>craft("kit")}>FABRICAR</button></div><div className="recipe"><b>Abrigo simples</b><small>6 madeiras + 2 cordas</small><button onClick={()=>craft("shelter")}>CONSTRUIR</button></div><div className="recipe"><b>Fogueira</b><small>4 madeiras + 3 pedras + 2 fibras</small><button onClick={()=>craft("fire")}>ACENDER</button></div></aside>}
+ {near&&<button className="survival-interact" onClick={interact}>{near.kind==="tree"&&!near.fallen?"CORTAR ÁRVORE · "+near.hits+"/3":"COLETAR "+LABEL[near.kind].toUpperCase()} <span>＋</span></button>}
+ <div className="survival-message">{notice}</div>
+ <div className="mobile-controls"><div className="move-pad"><button onPointerDown={hold("w",true)} onPointerUp={hold("w",false)} onPointerLeave={hold("w",false)}>▲</button><div><button onPointerDown={hold("a",true)} onPointerUp={hold("a",false)} onPointerLeave={hold("a",false)}>◀</button><button onPointerDown={hold("s",true)} onPointerUp={hold("s",false)} onPointerLeave={hold("s",false)}>▼</button><button onPointerDown={hold("d",true)} onPointerUp={hold("d",false)} onPointerLeave={hold("d",false)}>▶</button></div></div><div className="look-pad"><button onPointerDown={hold("arrowleft",true)} onPointerUp={hold("arrowleft",false)} onPointerLeave={hold("arrowleft",false)}>↶</button><button onPointerDown={hold("arrowright",true)} onPointerUp={hold("arrowright",false)} onPointerLeave={hold("arrowright",false)}>↷</button><button className="sprint-control" onPointerDown={hold("shift",true)} onPointerUp={hold("shift",false)} onPointerLeave={hold("shift",false)}>CORRER</button></div></div>
+ <footer className="survival-footer"><span><i/> MUNDO LOCAL · SALVAMENTO AUTOMÁTICO</span><span>{weather.toUpperCase()} · {hasSave?"PROGRESSO RESTAURADO":"TEMPORADA 01"}</span></footer></main>
 }
