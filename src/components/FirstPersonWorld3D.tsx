@@ -90,7 +90,7 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
    for(let n=0;n<pos.count;n++){const wx=group.position.x+pos.getX(n),wz=group.position.z+pos.getZ(n);pos.setY(n,terrainHeight(wx,wz))}
    geo.computeVertexNormals();const shade=new Float32Array(pos.count*3);for(let n=0;n<pos.count;n++){const w=biomeWeights(group.position.z+pos.getZ(n)),v=.88+Math.sin(pos.getX(n)*1.7+pos.getZ(n)*.8)*.045;shade[n*3]=(.19*w[0]+.55*w[1]+.78*w[2])*v;shade[n*3+1]=(.17*w[0]+.39*w[1]+.62*w[2])*v;shade[n*3+2]=(.12*w[0]+.19*w[1]+.34*w[2])*v}geo.setAttribute("color",new THREE.BufferAttribute(shade,3));const ground=new THREE.Mesh(geo,soil);ground.receiveShadow=true;group.add(ground);
    const tuftGeo=new THREE.ConeGeometry(.048,.58,5);tuftGeo.translate(0,.29,0);
-   const grassCount=(chunkBiome===2?12:chunkBiome===1?100:210)*(isMobile?.72:1)|0,gm=new THREE.InstancedMesh(tuftGeo,fernMat,Math.max(8,grassCount)),ob=new THREE.Object3D(),grassData:{x:number;z:number;y:number;h:number;phase:number;lean:number}[]=[];
+   const grassCount=(chunkBiome===2?12:chunkBiome===1?100:210)*(isMobile ? 0.72 : 1)|0,gm=new THREE.InstancedMesh(tuftGeo,fernMat,Math.max(8,grassCount)),ob=new THREE.Object3D(),grassData:{x:number;z:number;y:number;h:number;phase:number;lean:number}[]=[];
    for(let n=0;n<grassCount;n++){const x=(rng()-.5)*chunkSize,z=(rng()-.5)*chunkSize,wx=group.position.x+x,wz=group.position.z+z,h=.55+rng()*.9,y=terrainHeight(wx,wz);grassData.push({x,z,y,h,phase:rng()*Math.PI*2,lean:.025+rng()*.055});ob.position.set(x,y,z);ob.rotation.set(0,rng()*Math.PI*2,0);ob.scale.set(.7+rng()*.55,h,.7+rng()*.55);ob.updateMatrix();gm.setMatrixAt(n,ob.matrix)}
    gm.instanceMatrix.needsUpdate=true;gm.computeBoundingSphere();group.add(gm);
    const props=new THREE.Group();group.add(props);
