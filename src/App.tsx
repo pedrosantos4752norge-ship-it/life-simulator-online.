@@ -1,66 +1,117 @@
-import { useMemo, useState } from "react";
-import { Activity, ArrowUpRight, Building2, Compass, Factory, Gem, Globe2, Hammer, Landmark, Leaf, Menu, Pickaxe, Search, Store, Users, Wallet, X, Plus, Coins, Map, BriefcaseBusiness } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { Activity, ArrowUpRight, Building2, Compass, Factory, Gem, Globe2, Hammer, Landmark, Leaf, Menu, Pickaxe, Search, Store, Users, Wallet, X, Plus, Coins, Map, BriefcaseBusiness, LogIn, LogOut, ShieldCheck } from "lucide-react";
+import { supabase } from "./lib/supabase";
 
 const navigation = [
-  { label: "Visão do mundo", icon: Globe2 },
-  { label: "Territórios", icon: Compass },
-  { label: "Recursos", icon: Pickaxe },
-  { label: "Empresas", icon: Building2 },
-  { label: "Indústrias", icon: Factory },
-  { label: "Mercado", icon: Store },
-  { label: "Construções", icon: Hammer },
-  { label: "Trabalhadores", icon: Users },
+  { label: "Visão do mundo", icon: Globe2 }, { label: "Territórios", icon: Compass },
+  { label: "Recursos", icon: Pickaxe }, { label: "Empresas", icon: Building2 },
+  { label: "Indústrias", icon: Factory }, { label: "Mercado", icon: Store },
+  { label: "Construções", icon: Hammer }, { label: "Trabalhadores", icon: Users },
   { label: "Finanças", icon: Wallet },
 ];
 
-const initialResources = [
-  { name: "Pedra", amount: 120, price: 8, demand: "Alta" },
-  { name: "Madeira", amount: 85, price: 12, demand: "Alta" },
-  { name: "Ferro", amount: 24, price: 35, demand: "Média" },
-  { name: "Ouro", amount: 8, price: 90, demand: "Baixa" },
-  { name: "Diamante", amount: 2, price: 240, demand: "Baixa" },
-];
+type Company = { id: string; name: string; sector: string | null; status: string };
+type Territory = { id: string; name: string; biome: string | null; status: string };
+type Deposit = { id: string; resource_type: string; remaining_quantity: number; estimated_quantity: number };
+type Project = { id: string; name: string; status: string; budget: number };
 
 export default function App() {
   const [active, setActive] = useState("Visão do mundo");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [resources, setResources] = useState(initialResources);
-  const [companies, setCompanies] = useState<string[]>(["Exploração Pioneira"]);
+  const [user, setUser] = useState<User | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [notice, setNotice] = useState("Explore a demonstração e entre para salvar seus dados no mundo.");
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [territories, setTerritories] = useState<Territory[]>([]);
+  const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [companyName, setCompanyName] = useState("");
-  const [notice, setNotice] = useState("Você chegou a um mundo ainda não desenvolvido.");
-  const [explored, setExplored] = useState(false);
-  const [projects, setProjects] = useState<string[]>([]);
+  const [projectName, setProjectName] = useState("");
 
-  const totalResources = useMemo(() => resources.reduce((sum, item) => sum + item.amount, 0), [resources]);
+  const totalResources = useMemo(() => deposits.reduce((sum, item) => sum + Number(item.remaining_quantity || 0), 0), [deposits]);
 
-  function explore() {
-    if (explored) {
-      setNotice("Esta região já foi explorada. Procure outro território para descobrir novos depósitos.");
-      return;
-    }
-    setExplored(true);
-    setResources(current => current.map(item => item.name === "Ferro" ? { ...item, amount: item.amount + 18 } : item.name === "Pedra" ? { ...item, amount: item.amount + 35 } : item));
-    setNotice("Exploração concluída: foram encontrados novos depósitos de pedra e ferro. Os estoques do protótipo foram atualizados.");
+  async function loadWorld(currentUser: User | null) {
+    const [companyResult, territoryResult, depositResult, projectResult] = await Promise.all([
+      supabase.from("companies").select("id,name,sector,status").order("created_at", { ascending: false }),
+      supabase.from("territories").select("id,name,biome,status").order("created_at", { ascending: false }),
+      supabase.from("resource_deposits").select("id,resource_type,remaining_quantity,estimated_quantity"),
+      supabase.from("construction_projects").select("id,name,status,budget").order("created_at", { ascending: false }),
+    ]);
+    if (companyResult.error) setNotice("Não foi possível carregar empresas: " + companyResult.error.message);
+    else setCompanies(companyResult.data || []);
+    if (territoryResult.error) setNotice("Não foi possível carregar territórios: " + territoryResult.error.message);
+    else setTerritories(territoryResult.data || []);
+    if (depositResult.error) setNotice("Não foi possível carregar depósitos: " + depositResult.error.message);
+    else setDeposits(depositResult.data || []);
+    if (projectResult.error) setNotice("Não foi possível carregar construções: " + projectResult.error.message);
+    else setProjects(projectResult.data || []);
+    if (currentUser) setNotice("Conectado ao mundo online. Seus dados são carregados do Supabase.");
   }
 
-  function createCompany() {
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      setUser(data.session?.user ?? null);
+      void loadWorld(data.session?.user ?? null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      void loadWorld(session?.user ?? null);
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  async function submitAuth() {
+    setAuthBusy(true);
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({ email: email.trim(), password })
+      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setAuthBusy(false);
+    if (result.error) { setNotice(result.error.message); return; }
+    if (authMode === "signup" && !result.data.session) {
+      setNotice("Conta criada. Confira seu e-mail para confirmar o cadastro antes de entrar.");
+      return;
+    }
+    if (result.data.user) {
+      await supabase.from("player_profiles").upsert({
+        user_id: result.data.user.id,
+        username: email.trim().split("@")[0].slice(0, 24),
+        display_name: email.trim().split("@")[0],
+      }, { onConflict: "user_id" });
+    }
+    setAuthOpen(false);
+    setPassword("");
+    setNotice(authMode === "signup" ? "Conta criada e conectada!" : "Login realizado com sucesso.");
+    await loadWorld(result.data.user ?? null);
+  }
+
+  async function createCompany() {
     const name = companyName.trim();
+    if (!user) { setAuthOpen(true); setNotice("Entre na sua conta para registrar uma empresa."); return; }
     if (!name) return;
-    if (companies.some(item => item.toLowerCase() === name.toLowerCase())) {
-      setNotice("Já existe uma empresa com esse nome neste protótipo.");
-      return;
-    }
-    setCompanies(current => [...current, name]);
-    setCompanyName("");
-    setNotice(`A empresa “${name}” foi registrada nesta demonstração local.`);
+    const { error } = await supabase.from("companies").insert({ owner_id: user.id, name, sector: "Geral", status: "active" });
+    if (error) setNotice("Não foi possível registrar: " + error.message);
+    else { setCompanyName(""); setNotice("Empresa registrada no banco de dados."); await loadWorld(user); }
   }
 
-  function startProject() {
-    const name = `Projeto de construção ${projects.length + 1}`;
-    setProjects(current => [...current, name]);
-    setNotice(`${name} foi criado como rascunho. Materiais, orçamento e prazo ainda serão conectados ao servidor.`);
+  async function createProject() {
+    if (!user) { setAuthOpen(true); setNotice("Entre na sua conta para criar um projeto."); return; }
+    const owned = companies.find(company => company.status === "active");
+    if (!owned) { setNotice("Registre uma empresa primeiro. O projeto precisa pertencer a uma empresa sua."); return; }
+    const name = projectName.trim();
+    if (!name) return;
+    const { error } = await supabase.from("construction_projects").insert({ company_id: owned.id, name, status: "planned", budget: 0 });
+    if (error) setNotice("Não foi possível criar o projeto: " + error.message);
+    else { setProjectName(""); setNotice("Projeto salvo no Supabase."); await loadWorld(user); }
   }
 
+  const count = (value: number) => value.toLocaleString("pt-BR");
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="brand"><div className="brand-mark"><Globe2 size={21}/></div><div><strong>LIFE SIMULATOR</strong><span>ONLINE WORLD</span></div><button className="icon-button mobile-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X size={19}/></button></div>
@@ -71,27 +122,28 @@ export default function App() {
     </aside>
     {menuOpen&&<button className="scrim" onClick={()=>setMenuOpen(false)} aria-label="Fechar navegação"/>}
     <main className="main-content">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu size={21}/></button><div className="breadcrumb">MUNDO <span>/</span> <strong>{active.toUpperCase()}</strong></div><div className="top-actions"><div className="server-pill"><span className="status-dot"/> PROTÓTIPO LOCAL</div><button className="icon-button" aria-label="Pesquisar"><Search size={19}/></button></div></header>
+      <header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu size={21}/></button><div className="breadcrumb">MUNDO <span>/</span> <strong>{active.toUpperCase()}</strong></div><div className="top-actions"><div className="server-pill"><span className="status-dot"/> {user ? "CONECTADO" : "MODO VISITANTE"}</div>{user ? <button className="auth-button" onClick={()=>void supabase.auth.signOut()}><LogOut size={15}/> Sair</button> : <button className="auth-button" onClick={()=>setAuthOpen(true)}><LogIn size={15}/> Entrar</button>}</div></header>
       <div className="page">
-        <section className="welcome-row"><div><div className="eyebrow">O COMEÇO DE UMA CIVILIZAÇÃO</div><h1>{active==="Visão do mundo"?"O mundo começa aqui.":active}</h1><p>Um universo construído, administrado e transformado pelos próprios jogadores.</p></div><div className="date-chip"><Activity size={15}/> PROTÓTIPO INTERATIVO V0.2</div></section>
+        <section className="welcome-row"><div><div className="eyebrow">O COMEÇO DE UMA CIVILIZAÇÃO</div><h1>{active==="Visão do mundo"?"O mundo começa aqui.":active}</h1><p>Um universo construído, administrado e transformado pelos próprios jogadores.</p></div><div className="date-chip"><Activity size={15}/> ONLINE · V0.3</div></section>
         {notice && <div className="notice"><span className="status-dot"/>{notice}</div>}
         {active==="Visão do mundo" && <>
           <section className="hero"><div className="hero-content"><div className="hero-label"><span/> NOVO MUNDO · ERA 01</div><h2>Antes das cidades,<br/><em>existem possibilidades.</em></h2><p>Terras inexploradas. Recursos desconhecidos. Uma economia ainda por nascer. O futuro desta civilização depende de quem decidir construí-la.</p><button className="primary-button" onClick={()=>setActive("Territórios")}>Explorar o mundo <ArrowUpRight size={17}/></button></div><div className="hero-coordinate">WORLD SECTOR 001 <span>·</span> UNDEVELOPED</div></section>
-          <section className="stats-grid"><div className="stat-card"><Map/><span>TERRITÓRIOS DESCOBERTOS</span><strong>{explored?1:0}</strong></div><div className="stat-card"><Gem/><span>UNIDADES DE RECURSOS</span><strong>{totalResources}</strong></div><div className="stat-card"><BriefcaseBusiness/><span>EMPRESAS REGISTRADAS</span><strong>{companies.length}</strong></div><div className="stat-card"><Hammer/><span>PROJETOS INICIADOS</span><strong>{projects.length}</strong></div></section>
-          <section className="section-heading"><div><div className="eyebrow">PRIMEIRAS OPORTUNIDADES</div><h2>Um mundo por desenvolver</h2></div><span>FASE DE FUNDAÇÃO</span></section>
-          <section className="feature-grid">{[{title:"Terras para explorar",detail:"Investigue regiões e procure depósitos naturais.",icon:Compass,tag:"Mundo",page:"Territórios"},{title:"Recursos naturais",detail:"Acompanhe estoques e valores de referência.",icon:Gem,tag:"Exploração",page:"Recursos"},{title:"Primeiras empresas",detail:"Registre negócios e prepare cadeias produtivas.",icon:Factory,tag:"Economia",page:"Empresas"}].map(({title,detail,icon:Icon,tag,page},index)=><article className="feature-card" key={title}><div className="feature-top"><span className="feature-icon"><Icon size={20}/></span><span className="feature-tag">{tag}</span></div><div className="feature-index">0{index+1}</div><h3>{title}</h3><p>{detail}</p><button onClick={()=>setActive(page)}>Acessar seção <ArrowUpRight size={15}/></button></article>)}</section>
+          <section className="stats-grid"><div className="stat-card"><Map/><span>TERRITÓRIOS NO BANCO</span><strong>{count(territories.length)}</strong></div><div className="stat-card"><Gem/><span>RECURSOS REGISTRADOS</span><strong>{count(totalResources)}</strong></div><div className="stat-card"><BriefcaseBusiness/><span>EMPRESAS</span><strong>{count(companies.length)}</strong></div><div className="stat-card"><Hammer/><span>PROJETOS</span><strong>{count(projects.length)}</strong></div></section>
+          <section className="section-heading"><div><div className="eyebrow">PRIMEIRAS OPORTUNIDADES</div><h2>Um mundo por desenvolver</h2></div><span>DADOS DO SUPABASE</span></section>
+          <section className="feature-grid">{[{title:"Terras para explorar",detail:"Consulte territórios cadastrados no mundo.",icon:Compass,tag:"Mundo",page:"Territórios"},{title:"Recursos naturais",detail:"Acompanhe depósitos registrados no banco.",icon:Gem,tag:"Exploração",page:"Recursos"},{title:"Primeiras empresas",detail:"Registre negócios associados à sua conta.",icon:Factory,tag:"Economia",page:"Empresas"}].map(({title,detail,icon:Icon,tag,page},index)=><article className="feature-card" key={title}><div className="feature-top"><span className="feature-icon"><Icon size={20}/></span><span className="feature-tag">{tag}</span></div><div className="feature-index">0{index+1}</div><h3>{title}</h3><p>{detail}</p><button onClick={()=>setActive(page)}>Acessar seção <ArrowUpRight size={15}/></button></article>)}</section>
         </>}
-        {active==="Territórios" && <section className="module-panel"><div className="module-title"><Compass/><div><h2>Setor 001 — Planície inicial</h2><p>Uma região ainda sem proprietários registrados.</p></div></div><div className="territory-map"><div className="map-grid"><Globe2 size={62}/><strong>SETOR 001</strong><span>{explored?"REGIÃO EXPLORADA":"REGIÃO NÃO EXPLORADA"}</span></div></div><div className="module-actions"><button className="primary-button" onClick={explore}> <Search size={16}/> {explored?"Explorar novamente":"Explorar território"}</button><span>Exploração de demonstração. Posse e compra de terras ainda não estão habilitadas.</span></div></section>}
-        {active==="Recursos" && <section className="module-panel"><div className="module-title"><Gem/><div><h2>Recursos naturais</h2><p>Estoques e preços ilustrativos do protótipo.</p></div></div><div className="resource-list">{resources.map(item=><div className="resource-row" key={item.name}><div><strong>{item.name}</strong><small>Demanda {item.demand.toLowerCase()}</small></div><strong>{item.amount} un.</strong><strong>{item.price} créditos</strong></div>)}</div><p className="muted-note">Os preços definitivos deverão reagir à oferta, demanda, utilidade, custo de extração e transporte. Estes valores ainda não representam uma economia online.</p></section>}
-        {active==="Empresas" && <section className="module-panel"><div className="module-title"><Building2/><div><h2>Registro de empresas</h2><p>Crie negócios para organizar a futura economia do mundo.</p></div></div><div className="create-row"><input value={companyName} onChange={e=>setCompanyName(e.target.value)} placeholder="Nome da nova empresa" onKeyDown={e=>e.key==="Enter"&&createCompany()}/><button className="primary-button" onClick={createCompany}><Plus size={16}/> Registrar</button></div><div className="company-list">{companies.map((name,i)=><div className="company-row" key={name}><span className="feature-icon"><Building2 size={17}/></span><div><strong>{name}</strong><small>{i===0?"Empresa inicial de demonstração":"Empresa criada neste protótipo"}</small></div><span className="feature-tag">RASCUNHO</span></div>)}</div></section>}
-        {active==="Indústrias" && <section className="module-panel"><div className="module-title"><Factory/><div><h2>Indústrias e produção</h2><p>Planejamento de cadeias produtivas.</p></div></div><div className="flow-chain"><div>Extração<strong>Minério e madeira</strong></div><ArrowUpRight/><div>Processamento<strong>Matéria-prima</strong></div><ArrowUpRight/><div>Fabricação<strong>Produtos e materiais</strong></div></div><p className="muted-note">As fábricas ainda não produzem automaticamente. Receitas, consumo de insumos, funcionários e tempo real serão implementados na etapa de simulação.</p></section>}
-        {active==="Mercado" && <section className="module-panel"><div className="module-title"><Store/><div><h2>Mercado de recursos</h2><p>Referências iniciais de preços — não são transações reais.</p></div></div><div className="resource-list">{resources.map(item=><div className="resource-row" key={item.name}><div><strong>{item.name}</strong><small>Oferta simulada: {item.amount} unidades</small></div><strong>{item.price} créditos</strong><span className="feature-tag">INDICATIVO</span></div>)}</div><p className="muted-note">No sistema final, excesso de oferta tende a reduzir preços; escassez e procura podem elevá-los. Nenhum crédito tem valor monetário real.</p></section>}
-        {active==="Construções" && <section className="module-panel"><div className="module-title"><Hammer/><div><h2>Projetos de construção</h2><p>Registre projetos preliminares para a futura contratação de empresas.</p></div></div><button className="primary-button" onClick={startProject}><Plus size={16}/> Criar projeto de rascunho</button><div className="company-list">{projects.length===0?<p className="muted-note">Nenhum projeto criado.</p>:projects.map(name=><div className="company-row" key={name}><span className="feature-icon"><Hammer size={17}/></span><div><strong>{name}</strong><small>Aguardando orçamento e materiais</small></div><span className="feature-tag">RASCUNHO</span></div>)}</div></section>}
-        {active==="Trabalhadores" && <section className="module-panel"><div className="module-title"><Users/><div><h2>Força de trabalho</h2><p>Estrutura planejada para profissionais e trabalhadores controlados pelo mundo.</p></div></div><div className="empty-state"><Users size={35}/><strong>Cadastro de trabalhadores em preparação</strong><span>Perfis profissionais, currículos, candidaturas, contratação e salários serão conectados ao sistema de contas.</span></div></section>}
-        {active==="Finanças" && <section className="module-panel"><div className="module-title"><Wallet/><div><h2>Finanças e moeda</h2><p>Regras econômicas ainda em fase de desenho.</p></div></div><div className="finance-warning"><Coins size={25}/><div><strong>Sem saldo real ou moeda emitida</strong><p>O protótipo não cria dinheiro nem processa pagamentos. A emissão monetária, o banco central do mundo, os registros contábeis e os limites de crédito precisam ser definidos antes de ativar a economia.</p></div></div></section>}
+        {active==="Territórios" && <section className="module-panel"><div className="module-title"><Compass/><div><h2>Territórios do mundo</h2><p>Regiões cadastradas no banco de dados.</p></div></div>{territories.length ? <div className="company-list">{territories.map(t=><div className="company-row" key={t.id}><span className="feature-icon"><Map size={17}/></span><div><strong>{t.name}</strong><small>{t.biome || "Bioma não definido"} · {t.status}</small></div></div>)}</div> : <div className="empty-state"><Globe2 size={35}/><strong>Nenhum território cadastrado ainda</strong><span>O mundo está pronto para receber os primeiros territórios.</span></div>}</section>}
+        {active==="Recursos" && <section className="module-panel"><div className="module-title"><Gem/><div><h2>Depósitos naturais</h2><p>Quantidades consultadas diretamente no Supabase.</p></div></div>{deposits.length ? <div className="resource-list">{deposits.map(d=><div className="resource-row" key={d.id}><div><strong>{d.resource_type}</strong><small>Depósito registrado</small></div><strong>{count(Number(d.remaining_quantity))} un.</strong><strong>de {count(Number(d.estimated_quantity))}</strong></div>)}</div> : <div className="empty-state"><Pickaxe size={35}/><strong>Nenhum depósito cadastrado</strong><span>Os depósitos serão adicionados quando o sistema de exploração for implementado.</span></div>}</section>}
+        {active==="Empresas" && <section className="module-panel"><div className="module-title"><Building2/><div><h2>Empresas do mundo</h2><p>Cadastre uma empresa vinculada à sua conta.</p></div></div><div className="create-row"><input value={companyName} onChange={e=>setCompanyName(e.target.value)} placeholder="Nome da nova empresa" onKeyDown={e=>e.key==="Enter"&&void createCompany()}/><button className="primary-button" onClick={()=>void createCompany()}><Plus size={16}/> Registrar</button></div><div className="company-list">{companies.length ? companies.map(company=><div className="company-row" key={company.id}><span className="feature-icon"><Building2 size={17}/></span><div><strong>{company.name}</strong><small>{company.sector || "Setor geral"} · {company.status}</small></div><span className="feature-tag">ONLINE</span></div>) : <p className="muted-note">Nenhuma empresa registrada. Entre na sua conta para criar a primeira.</p>}</div></section>}
+        {active==="Indústrias" && <section className="module-panel"><div className="module-title"><Factory/><div><h2>Indústrias e produção</h2><p>Planejamento das cadeias produtivas.</p></div></div><div className="flow-chain"><div>Extração<strong>Minério e madeira</strong></div><ArrowUpRight/><div>Processamento<strong>Matéria-prima</strong></div><ArrowUpRight/><div>Fabricação<strong>Produtos e materiais</strong></div></div><p className="muted-note">A produção automática ainda será implementada no servidor. Esta seção apresenta o fluxo planejado.</p></section>}
+        {active==="Mercado" && <section className="module-panel"><div className="module-title"><Store/><div><h2>Mercado</h2><p>O mercado ainda não possui ofertas reais.</p></div></div><div className="empty-state"><Store size={35}/><strong>Mercado em preparação</strong><span>As ofertas serão publicadas por empresas e os preços responderão à oferta e à procura.</span></div></section>}
+        {active==="Construções" && <section className="module-panel"><div className="module-title"><Hammer/><div><h2>Projetos de construção</h2><p>O projeto será vinculado à primeira empresa ativa da sua conta.</p></div></div><div className="create-row"><input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="Nome do projeto"/><button className="primary-button" onClick={()=>void createProject()}><Plus size={16}/> Criar</button></div><div className="company-list">{projects.length ? projects.map(project=><div className="company-row" key={project.id}><span className="feature-icon"><Hammer size={17}/></span><div><strong>{project.name}</strong><small>{project.status} · orçamento {count(Number(project.budget))}</small></div></div>) : <p className="muted-note">Nenhum projeto cadastrado.</p>}</div></section>}
+        {active==="Trabalhadores" && <section className="module-panel"><div className="module-title"><Users/><div><h2>Força de trabalho</h2><p>Profissionais, candidaturas e contratos.</p></div></div><div className="empty-state"><Users size={35}/><strong>Módulo em preparação</strong><span>As tabelas de contratação já existem; o fluxo de candidaturas e salários será construído depois.</span></div></section>}
+        {active==="Finanças" && <section className="module-panel"><div className="module-title"><Wallet/><div><h2>Finanças e moeda</h2><p>Proteção inicial contra alterações diretas de saldo.</p></div></div><div className="finance-warning"><ShieldCheck size={25}/><div><strong>Livro financeiro protegido</strong><p>O navegador não pode criar transações nem emitir moeda diretamente. A lógica financeira será executada por serviços confiáveis no servidor.</p></div></div></section>}
         <section className="bottom-grid"><article className="info-panel"><div className="panel-heading"><span><Landmark size={17}/> PRINCÍPIOS DO MUNDO</span><span className="live-label">DESIGN</span></div><div className="principle"><strong>01</strong><div><b>Economia criada pelos jogadores</b><p>Empresas, produtos e mercados surgem das decisões dos participantes.</p></div></div><div className="principle"><strong>02</strong><div><b>Recursos e produção conectados</b><p>Extração, transformação, transporte e comércio formam cadeias produtivas.</p></div></div><div className="principle"><strong>03</strong><div><b>Um mundo persistente</b><p>Construções e operações continuarão avançando com o servidor.</p></div></div></article><article className="quote-panel"><div className="quote-mark">“</div><h3>Ninguém recebe uma civilização pronta. Cada geração constrói a próxima.</h3><span>LIFE SIMULATOR ONLINE · VISÃO DO PROJETO</span><div className="quote-orbit"><Globe2 size={76} strokeWidth={0.7}/></div></article></section>
-        <footer><span>LIFE SIMULATOR ONLINE</span><span>PROTÓTIPO INTERATIVO · V0.2.0</span></footer>
+        <footer><span>LIFE SIMULATOR ONLINE</span><span>SUPABASE CONNECTED · V0.3.0</span></footer>
       </div>
     </main>
+    {authOpen && <div className="auth-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setAuthOpen(false)}}><section className="auth-card"><button className="auth-close" onClick={()=>setAuthOpen(false)} aria-label="Fechar"><X/></button><div className="brand-mark"><Globe2 size={22}/></div><div className="eyebrow">SUA CONTA NO MUNDO</div><h2>{authMode==="login"?"Entrar no mundo":"Criar conta"}</h2><p>Use seu e-mail para salvar seu perfil e suas empresas.</p><label>E-mail</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/><label>Senha</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres"/><button className="primary-button auth-submit" disabled={authBusy || !email.trim() || password.length<6} onClick={()=>void submitAuth()}>{authBusy?"Aguarde...":authMode==="login"?"Entrar":"Criar conta"}</button><button className="auth-switch" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"Ainda não tem conta? Criar conta":"Já tem conta? Entrar"}</button></section></div>}
   </div>;
 }
