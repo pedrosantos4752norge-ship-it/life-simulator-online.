@@ -126,3 +126,15 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 .survival-3d .mobile-3d-controls{display:flex;left:12px;right:auto;bottom:78px}
 .survival-3d .move-pad button{width:45px;height:43px;background:rgba(8,20,12,.72);border-color:#d5edb66b;font-size:16px;touch-action:none}
 @media(max-width:700px){.survival-3d .survival-actions{bottom:auto;top:155px;right:8px;width:140px}.survival-3d .survival-actions button{font-size:6px}.survival-3d .survival-objective{top:60px}.survival-3d .survival-message{bottom:130px;left:50%;width:max-content;max-width:70vw}.survival-3d .mobile-3d-controls{bottom:76px;left:9px}.survival-3d .survival-footer{font-size:5px}}
+
+/* 3D island survival HUD */
+.survival-3d .survival-status{backdrop-filter:blur(7px)}
+.survival-3d .mobile-3d-controls{display:flex;left:12px;right:12px;bottom:68px;justify-content:space-between;align-items:end}
+.survival-3d .mobile-3d-controls .move-pad button{width:43px;height:40px;background:rgba(9,20,13,.78);border:1px solid #e4f1d38a;color:#fff;border-radius:8px;touch-action:none}
+.survival-3d .mobile-3d-controls .look-pad{display:grid;grid-template-columns:repeat(2,62px);gap:5px}
+.survival-3d .mobile-3d-controls .look-pad button{width:62px;height:34px;border:1px solid #e4f1d38a;border-radius:7px;background:rgba(9,20,13,.8);color:#fff;font-size:7px;font-weight:900;touch-action:manipulation}
+.survival-3d .mobile-3d-controls .look-pad .sprint-control{grid-column:1/3;width:129px;background:#b8dc79;color:#172316}
+.survival-hotbar{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:5px;padding:5px;border:1px solid #e0edcc70;border-radius:9px;background:rgba(8,18,11,.78)}
+.hotbar-slot{width:39px;height:39px;display:grid;place-items:center;position:relative;border:1px solid #d9e8c34a;border-radius:5px;background:#ffffff12;color:#d8e6ce;font-size:7px}
+.hotbar-slot b{font-size:16px}.hotbar-slot.active{border:1px solid #c8ed8c;background:#b8dc7926}
+@media(max-width:700px){.survival-3d .survival-status{top:57px;left:7px;width:137px;padding:7px}.survival-3d .survival-objective{top:57px;right:7px;width:calc(100vw - 155px);padding:7px}.survival-3d .survival-actions{top:139px;right:7px;bottom:auto;width:125px}.survival-3d .survival-actions button{font-size:6px;padding:7px}.survival-3d .mobile-3d-controls{left:7px;right:7px;bottom:68px}.survival-hotbar{bottom:8px;gap:3px;padding:4px}.hotbar-slot{width:31px;height:31px}.hotbar-slot b{font-size:13px}.survival-3d .survival-message{bottom:115px}.survival-3d .survival-footer{bottom:49px}}
