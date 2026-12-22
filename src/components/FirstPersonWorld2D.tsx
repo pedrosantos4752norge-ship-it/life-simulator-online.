@@ -5,7 +5,7 @@ type ResourceKind = "wood" | "stone" | "fiber" | "berries";
 type WorldObject = { id: string; kind: ResourceKind; x: number; y: number; amount: number; collected: boolean };
 type Player = { x: number; y: number; angle: number; stamina: number };
 type Survival = { health: number; hunger: number; thirst: number };
-type Inventory = Record<ResourceKind | "rope" | "axe", number>;
+type Inventory = Record<ResourceKind | "rope" | "kit", number>;
 
 const MAP = [
   "111111111111111111",
@@ -40,9 +40,9 @@ const START_OBJECTS: WorldObject[] = [
   { id: "berry-2", kind: "berries", x: 3.2, y: 14.2, amount: 3, collected: false },
 ];
 
-const EMPTY_INVENTORY: Inventory = { wood: 0, stone: 0, fiber: 0, berries: 0, rope: 0, axe: 0 };
-const LABELS: Record<ResourceKind | "rope" | "axe", string> = {
-  wood: "Madeira", stone: "Pedra", fiber: "Fibras", berries: "Frutas", rope: "Corda", axe: "Machado",
+const EMPTY_INVENTORY: Inventory = { wood: 0, stone: 0, fiber: 0, berries: 0, rope: 0, kit: 0 };
+const LABELS: Record<ResourceKind | "rope" | "kit", string> = {
+  wood: "Madeira", stone: "Pedra", fiber: "Fibras", berries: "Frutas", rope: "Corda", kit: "Kit de coleta",
 };
 
 function wrapAngle(value: number) {
@@ -73,36 +73,43 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
   const [dayTime, setDayTime] = useState(8);
   const [collectedIds, setCollectedIds] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
+  const [loadedSave, setLoadedSave] = useState(false);
   const hudUpdateRef = useRef(0);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem("evolucao-season-01-save");
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (data.inventory) setInventory({ ...EMPTY_INVENTORY, ...data.inventory });
-      if (data.survival) setSurvival(data.survival);
-      if (Array.isArray(data.collectedIds)) {
-        setCollectedIds(data.collectedIds);
-        objectsRef.current = objectsRef.current.map((o) => ({ ...o, collected: data.collectedIds.includes(o.id) }));
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data.inventory) setInventory({ ...EMPTY_INVENTORY, ...data.inventory });
+        if (data.survival) setSurvival(data.survival);
+        if (Array.isArray(data.collectedIds)) {
+          setCollectedIds(data.collectedIds);
+          objectsRef.current = objectsRef.current.map((o) => ({ ...o, collected: data.collectedIds.includes(o.id) }));
+        }
+        if (data.player && Number.isFinite(data.player.x) && Number.isFinite(data.player.y)) {
+          playerRef.current.x = data.player.x;
+          playerRef.current.y = data.player.y;
+          playerRef.current.angle = data.player.angle || 0;
+        }
+        setSaved(true);
       }
-      if (data.player && Number.isFinite(data.player.x) && Number.isFinite(data.player.y)) {
-        playerRef.current.x = data.player.x;
-        playerRef.current.y = data.player.y;
-        playerRef.current.angle = data.player.angle || 0;
-      }
-      setSaved(true);
     } catch {
-      localStorage.removeItem("evolucao-season-01-save");
+      try { localStorage.removeItem("evolucao-season-01-save"); } catch { /* storage unavailable */ }
+    } finally {
+      setLoadedSave(true);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("evolucao-season-01-save", JSON.stringify({
-      inventory, survival, collectedIds,
-      player: { x: playerRef.current.x, y: playerRef.current.y, angle: playerRef.current.angle },
-    }));
-  }, [inventory, survival, collectedIds]);
+    if (!loadedSave) return;
+    try {
+      localStorage.setItem("evolucao-season-01-save", JSON.stringify({
+        inventory, survival, collectedIds,
+        player: { x: playerRef.current.x, y: playerRef.current.y, angle: playerRef.current.angle },
+      }));
+    } catch { /* storage unavailable */ }
+  }, [inventory, survival, collectedIds, loadedSave]);
 
   const getTarget = useCallback(() => {
     const p = playerRef.current;
@@ -135,7 +142,7 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
     setNearby(null);
   }, [getTarget]);
 
-  const craft = useCallback((item: "rope" | "axe") => {
+  const craft = useCallback((item: "rope" | "kit") => {
     if (item === "rope") {
       if (inventory.fiber < 3) { setMessage("Faltam 3 fibras vegetais para fabricar uma corda."); return; }
       setInventory((old) => ({ ...old, fiber: old.fiber - 3, rope: old.rope + 1 }));
@@ -143,11 +150,11 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
       return;
     }
     if (inventory.wood < 2 || inventory.stone < 2 || inventory.rope < 1) {
-      setMessage("Para fabricar o machado: 2 madeiras, 2 pedras e 1 corda.");
+      setMessage("Para fabricar o kit de coleta: 2 madeiras, 2 pedras e 1 corda.");
       return;
     }
-    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, axe: old.axe + 1 }));
-    setMessage("Machado fabricado! Novas possibilidades de coleta serão adicionadas.");
+    setInventory((old) => ({ ...old, wood: old.wood - 2, stone: old.stone - 2, rope: old.rope - 1, kit: old.axe + 1 }));
+    setMessage("Kit de coleta fabricado! Novas possibilidades de coleta serão adicionadas.");
   }, [inventory]);
 
   const eat = useCallback(() => {
@@ -347,7 +354,7 @@ export function FirstPersonWorld2D({ playerName = "Explorador" }: { playerName?:
       <div className="survival-actions">
         <button onClick={() => setShowInventory((v) => !v)}>MOCHILA <b>{inventory.wood + inventory.stone + inventory.fiber + inventory.berries + inventory.rope + inventory.axe}</b></button>
         <button onClick={() => craft("rope")}>FABRICAR CORDA</button>
-        <button onClick={() => craft("axe")}>FABRICAR MACHADO</button>
+        <button onClick={() => craft("kit")}>FABRICAR MACHADO</button>
       </div>
 
       {showInventory && <aside className="survival-inventory"><div className="inventory-title">INVENTÁRIO <button onClick={() => setShowInventory(false)}>×</button></div><div className="inventory-grid">{(Object.keys(LABELS) as Array<keyof Inventory>).map((key) => <div key={key}><span>{LABELS[key]}</span><b>{inventory[key]}</b></div>)}</div><div className="inventory-tools"><button onClick={eat}>COMER FRUTA</button><button onClick={drink}>BEBER ÁGUA</button></div></aside>}
