@@ -7,7 +7,7 @@ Jogo de sobrevivência, exploração e evolução em um mundo aberto terrestre. 
 - Começo com recursos mínimos em uma região natural.
 - Exploração em primeira pessoa, coleta e descoberta.
 - Sobrevivência por saúde, fome, sede e energia.
-- Cadeias de fabricação: fibras vegetais → corda; madeira + pedra + corda → machado.
+- Cadeias de fabricação: fibras vegetais → corda; madeira + pedra + corda → kit de coleta.
 - Progressão por descobertas e novas receitas.
 - Ecossistema, clima, construções e história dinâmica entram em marcos incrementais.
 
@@ -15,7 +15,7 @@ Jogo de sobrevivência, exploração e evolução em um mundo aberto terrestre. 
 - Renderização pseudo-3D por raycasting sobre mapa 2D.
 - Movimentação e colisões básicas.
 - Árvores, pedras, fibras e arbustos de frutas coletáveis.
-- Inventário, fabricação de corda e machado.
+- Inventário, fabricação de corda e kit de coleta.
 - Indicadores de saúde, fome, sede e energia.
 - Ciclo de horário simplificado.
 - Controles de teclado e botões de toque.
