@@ -1,22 +1,38 @@
-# Life Simulator Online — Game Design
+# EVOLUÇÃO — Temporada 01: O Início de uma Nova Civilização
 
-## Core fantasy
-Players collaboratively develop a persistent civilization from a primitive starting point. The world is not prebuilt: land development, businesses, infrastructure, markets, financial institutions, and technological progress emerge from player investment and activity.
+## Visão
+Jogo de sobrevivência, exploração e evolução em um mundo aberto terrestre. A primeira entrega utiliza apresentação 2D em primeira pessoa com perspectiva raycasting, adequada a computadores e celulares. O projeto evoluirá por temporadas de dois meses.
 
-## Pillars
-- Player-driven world development.
-- Player-founded companies and commercial networks.
-- Finite natural resource deposits and exploration.
-- Dynamic prices shaped by supply, demand, scarcity, utility, and costs.
-- Technology progression requiring research, knowledge, materials, and industrial capacity.
-- Persistent server-managed construction, production, and logistics.
-- Multiple roles: worker, entrepreneur, engineer, trader, researcher, land developer, and financial operator.
+## Direção da primeira temporada
+- Começo com recursos mínimos em uma região natural.
+- Exploração em primeira pessoa, coleta e descoberta.
+- Sobrevivência por saúde, fome, sede e energia.
+- Cadeias de fabricação: fibras vegetais → corda; madeira + pedra + corda → machado.
+- Progressão por descobertas e novas receitas.
+- Ecossistema, clima, construções e história dinâmica entram em marcos incrementais.
 
-## Initial era
-The world begins with undeveloped land, natural resources, primitive tools, small settlements, and barter. Modern infrastructure and industrial machinery are not available by default.
+## Protótipo v0.1.0
+- Renderização pseudo-3D por raycasting sobre mapa 2D.
+- Movimentação e colisões básicas.
+- Árvores, pedras, fibras e arbustos de frutas coletáveis.
+- Inventário, fabricação de corda e machado.
+- Indicadores de saúde, fome, sede e energia.
+- Ciclo de horário simplificado.
+- Controles de teclado e botões de toque.
+- Salvamento local inicial do progresso.
 
-## Economic integrity
-All currency and asset changes must be recorded. No system may create unlimited money without a defined issuance rule and auditable ledger entry. Market prices are dynamic, not fixed universal values.
+## Controles
+- PC: WASD para movimentar; setas esquerda/direita para olhar; Shift para correr; E para coletar; I para inventário.
+- Celular: controles na tela para movimentação, rotação e corrida; toque em Coletar quando um recurso estiver no foco.
 
-## Open design decisions
-Regional versus global progression, and governance of research and monetary institutions, remain to be finalized.
+## Próximos marcos
+1. Expandir mapa, biomas e geração procedural em chunks.
+2. Melhorar colisões, interação e sistema de ferramentas.
+3. Água, alimentos, temperatura e clima.
+4. Construção modular com validação de apoio e estabilidade.
+5. Animais e ecossistema simulado.
+6. Salvamento validado no servidor e multiplayer.
+7. Sistema de eventos coletivos e transição de temporada.
+
+## Limites conhecidos do protótipo
+A versão inicial é uma fatia jogável de sistemas centrais, não representa ainda o mundo aberto completo, física estrutural avançada, multiplayer ou persistência online. O salvamento atual ocorre no dispositivo/browser.
