@@ -1,29 +1,26 @@
-# Initial Technical Architecture
+# Arquitetura — EVOLUÇÃO
 
-## Web client
-React + TypeScript + Vite. The client handles navigation, presentation, forms, and interaction. It must not be trusted to calculate authoritative balances, production, ownership, or simulation outcomes.
+## Cliente
+React + TypeScript + Vite. A primeira fase usa canvas 2D com raycasting para produzir perspectiva em primeira pessoa sem motor 3D. O mapa lógico continua sendo uma grade 2D, separando simulação e apresentação.
 
-## Backend
-Supabase is the planned foundation for PostgreSQL, authentication, and server-side functions. Critical economic and world-state mutations must be validated server-side.
+## Módulos planejados
+- Player: posição, direção, movimentação e resistência.
+- World: mapa, colisões, biomas, objetos e carregamento por região.
+- Interaction: foco, coleta e uso de objetos.
+- Inventory: itens, quantidades e armazenamento.
+- Crafting: receitas, dependências e requisitos.
+- Survival: saúde, fome, sede, energia e temperatura.
+- Environment: horário, clima, água e fenômenos.
+- Ecosystem: espécies, necessidades e comportamento.
+- Building: encaixe, apoio, estabilidade e materiais.
+- Season: eventos coletivos, evolução e transições.
 
-## Domain modules
-- Identity and profiles
-- World regions and parcels
-- Resource deposits and extraction
-- Companies and ownership
-- Workforce and job applications
-- Construction projects
-- Inventory, production, and logistics
-- Market listings and orders
-- Wallets, accounts, currencies, and ledger
-- Research and technology progression
+## Persistência
+A v0.1.0 usa armazenamento local no navegador para o protótipo. Supabase Auth e a estrutura de dados existente são preservados. A sincronização online de estado de jogo deverá ser implementada com validação server-side; o cliente nunca será autoridade para inventário compartilhado, economia ou estado multiplayer.
 
-## Persistence and time
-Long-running activities should use persisted start/end timestamps and server-validated state transitions. Progress must not depend on a browser tab remaining open.
-
-## Security
-- Keep secrets in environment variables.
-- Never expose service-role credentials in the browser.
-- Apply database access policies.
-- Validate ownership and permissions on the server.
-- Record financial mutations in an auditable, append-only ledger.
+## Desempenho
+- Resolução interna limitada pelo tamanho do canvas e DPR máximo 1.5.
+- Raycasts com número de colunas proporcional à largura da tela.
+- Atualização de simulação em delta limitado.
+- Evitar física e IA em objetos fora da região ativa.
+- Considerar controles touch como parte da interface principal.
