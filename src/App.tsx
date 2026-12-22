@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { LogIn, LogOut, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import { FirstPersonWorld2D } from "./components/FirstPersonWorld2D";
+import { FirstPersonWorld3D } from "./components/FirstPersonWorld3D";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -46,7 +46,7 @@ export default function App() {
   }
 
   return <>
-    <FirstPersonWorld2D playerName={user?.email?.split("@")[0] || "Explorador"} />
+    <FirstPersonWorld3D playerName={user?.email?.split("@")[0] || "Explorador"} />
     <div className="survival-account">
       {user
         ? <button onClick={() => void supabase.auth.signOut()}><LogOut size={14}/> SAIR</button>
