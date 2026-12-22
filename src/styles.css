@@ -195,3 +195,50 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
  .survival-3d .mobile-3d-controls .move-pad button{width:38px;height:37px}
  .survival-3d .mobile-3d-controls .look-pad{grid-template-columns:repeat(2,55px)}
 }
+
+
+/* Landscape HUD: compact edge-anchored controls and an unobstructed view */
+.survival-3d .hotbar-slot{appearance:none;-webkit-appearance:none;padding:0;cursor:pointer}
+.survival-3d .hotbar-slot small{position:absolute;left:4px;top:2px;font-size:8px;color:#dce8d3}
+.survival-3d .hotbar-slot b{font-style:normal}
+.survival-3d .hotbar-slot em{position:absolute;right:3px;bottom:1px;font-size:8px;font-style:normal;color:#f4f6ed}
+.survival-3d .survival-panels{flex-wrap:wrap}
+.survival-3d .survival-panel{max-width:min(240px,calc(100vw - 24px))}
+@media (orientation:landscape) and (max-height:600px){
+ .survival-3d .survival-top{height:42px;min-height:42px;padding:4px 12px;display:flex;gap:12px}
+ .survival-3d .survival-logo>span{width:25px;height:25px}
+ .survival-3d .survival-logo b{font-size:8px}
+ .survival-3d .survival-logo small{font-size:5px}
+ .survival-3d .survival-time{margin-left:10px;font-size:7px}
+ .survival-3d .survival-user{margin:0 66px 0 auto;max-width:100px}
+ .survival-3d .survival-status{top:49px;left:10px;width:154px;padding:7px;gap:5px}
+ .survival-3d .survival-objective{top:49px;right:10px;width:210px;padding:7px}
+ .survival-3d .survival-objective b{font-size:7px}
+ .survival-3d .survival-objective span{font-size:6px}
+ .survival-3d .survival-panels{top:112px;left:10px;right:auto;display:flex;gap:6px;max-width:48vw}
+ .survival-3d .panel-toggle{width:auto;min-height:30px;padding:6px 9px;font-size:7px}
+ .survival-3d .survival-panel{position:absolute;top:36px;width:205px;max-height:calc(100dvh - 165px);font-size:8px}
+ .survival-3d .bag-panel{left:0}
+ .survival-3d .craft-panel-3d{left:0;right:auto;top:36px}
+ .survival-3d .mobile-3d-controls{left:10px;right:10px;bottom:calc(48px + env(safe-area-inset-bottom));align-items:end}
+ .survival-3d .mobile-3d-controls .move-pad button{width:38px;height:34px;font-size:13px}
+ .survival-3d .mobile-3d-controls .look-pad{display:flex;flex-direction:column;gap:4px}
+ .survival-3d .mobile-3d-controls .look-pad button{width:76px;height:29px;font-size:7px}
+ .survival-3d .mobile-3d-controls .look-pad .sprint-control{width:76px}
+ .survival-3d .survival-hotbar{bottom:max(5px,env(safe-area-inset-bottom));gap:3px;padding:3px}
+ .survival-3d .hotbar-slot{width:34px;height:34px}
+ .survival-3d .hotbar-slot b{font-size:14px}
+ .survival-3d .survival-message{bottom:calc(91px + env(safe-area-inset-bottom));max-width:45vw;font-size:7px}
+ .survival-3d .survival-account{top:7px;right:9px}
+}
+@media (orientation:landscape) and (max-height:430px){
+ .survival-3d .survival-status{top:45px;width:132px}
+ .survival-3d .survival-objective{top:45px;width:180px}
+ .survival-3d .survival-panels{top:101px}
+ .survival-3d .survival-objective span{display:none}
+ .survival-3d .survival-message{bottom:calc(82px + env(safe-area-inset-bottom));max-width:38vw}
+ .survival-3d .mobile-3d-controls{bottom:calc(43px + env(safe-area-inset-bottom))}
+ .survival-3d .mobile-3d-controls .move-pad button{width:32px;height:29px}
+ .survival-3d .mobile-3d-controls .look-pad button{width:68px;height:25px}
+ .survival-3d .hotbar-slot{width:29px;height:29px}
+}
