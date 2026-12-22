@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Activity, ArrowUpRight, Building2, Compass, Factory, Gem, Globe2, Hammer, Landmark, Leaf, Menu, Pickaxe, Search, Store, Users, Wallet, X, Plus, Coins, Map, BriefcaseBusiness, LogIn, LogOut, ShieldCheck } from "lucide-react";
+import { Activity, ArrowUpRight, Building2, Compass, Factory, Gem, Globe2, Hammer, Landmark, Leaf, Menu, Pickaxe, Store, Users, Wallet, X, Plus, Map, BriefcaseBusiness, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 const navigation = [
