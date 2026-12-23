@@ -23,7 +23,7 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
  const [tool,setTool]=useState<"Mão"|"Pedra"|"Machado">(initial?.inventory?.tool??"Mão");
  const [stoneFlaked,setStoneFlaked]=useState(initial?.inventory?.stoneFlaked??false),[handleReady,setHandleReady]=useState(initial?.inventory?.handleReady??false),[bindingReady,setBindingReady]=useState(initial?.inventory?.bindingReady??false),[axeReady,setAxeReady]=useState(initial?.inventory?.axeReady??false);
  const [message,setMessage]=useState("Você acordou na mata sem ferramentas. Procure recursos no chão.");
- const [craftOpen,setCraftOpen]=useState(false),[bagOpen,setBagOpen]=useState(false),[selectedSlot,setSelectedSlot]=useState(initial?.selectedSlot??0),[climate,setClimate]=useState<Climate>(initial?.climate??"DIA");
+ const [craftOpen,setCraftOpen]=useState(false),[bagOpen,setBagOpen]=useState(false),[watchOpen,setWatchOpen]=useState(false),[selectedSlot,setSelectedSlot]=useState(initial?.selectedSlot??0),[climate,setClimate]=useState<Climate>(initial?.climate??"DIA");
  const climateRef=useRef<Climate>(initial?.climate??"DIA");useEffect(()=>{climateRef.current=climate;actions.current?.climate(climate)},[climate]);
  const [health]=useState(initial?.stats?.health??100),[hunger]=useState(initial?.stats?.hunger??100),[thirst]=useState(initial?.stats?.thirst??100);
  const inventory=useRef({wood:0,stone:0,sticks:0,fiber:0,leaves:0,stoneFlaked:false,handleReady:false,bindingReady:false,axeReady:false,tool:"Mão" as "Mão"|"Pedra"|"Machado"});
@@ -42,7 +42,7 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
   const mat=(color:string,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
   const soil=mat("#302b20");soil.vertexColors=true;const leafMats=["#173b27","#1d4a2d","#285a35","#376a3b","#477344"].map(c=>mat(c)),barkMats=["#493324","#5a3a27","#68452d","#3d2b22"].map(c=>mat(c)),rootMat=mat("#60432c"),fernMat=mat("#397a43"),vineMat=mat("#315a35"),stickMat=mat("#755035"),stoneMat=mat("#92988f");
   const smooth=(a:number,b:number,v:number)=>{const t=THREE.MathUtils.clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
-  const biomeWeights=(x:number,z:number)=>{const d=-z+Math.sin(x*.028)*17+Math.sin((x+z)*.011)*9,s=smooth(35,105,d),des=smooth(145,215,d),rock=smooth(255,325,d);return [1-s,s-des,des-rock,rock]};
+  const biomeWeights=(x:number,z:number)=>{const d=-z+Math.sin(x*.028)*9+Math.sin((x+z)*.011)*5,s=smooth(12,48,d),des=smooth(78,112,d),rock=smooth(148,182,d);return [1-s,s-des,des-rock,rock]};
   const biomeAt=(x:number,z:number)=>{const w=biomeWeights(x,z);return w[3]>.52?3:w[2]>.52?2:w[1]>.52?1:0};
   const terrainHeight=(x:number,z:number)=>{const w=biomeWeights(x,z);return Math.sin(x*.055)*.22+Math.cos(z*.047)*.18+Math.sin((x+z)*.031)*.12+Math.sin(x*.018+z*.012)*(.42*w[2])+Math.sin(x*.025-z*.02)*(.12*w[1])};
   // Leaf litter, dark soil patches and exposed roots.
@@ -95,13 +95,13 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
    for(let n=0;n<pos.count;n++){const wx=group.position.x+pos.getX(n),wz=group.position.z+pos.getZ(n);pos.setY(n,terrainHeight(wx,wz))}
    geo.computeVertexNormals();const shade=new Float32Array(pos.count*3);for(let n=0;n<pos.count;n++){const w=biomeWeights(group.position.x+pos.getX(n),group.position.z+pos.getZ(n)),v=.88+Math.sin(pos.getX(n)*1.7+pos.getZ(n)*.8)*.045;shade[n*3]=(.19*w[0]+.55*w[1]+.78*w[2]+.48*w[3])*v;shade[n*3+1]=(.17*w[0]+.39*w[1]+.62*w[2]+.49*w[3])*v;shade[n*3+2]=(.12*w[0]+.19*w[1]+.34*w[2]+.52*w[3])*v}geo.setAttribute("color",new THREE.BufferAttribute(shade,3));const ground=new THREE.Mesh(geo,soil);ground.receiveShadow=true;group.add(ground);
    const tuftGeo=new THREE.ConeGeometry(.048,.58,5);tuftGeo.translate(0,.29,0);
-   const grassCount=(chunkBiome===2?18:chunkBiome===1?135:285)*(isMobile ? 0.72 : 1)|0,gm=new THREE.InstancedMesh(tuftGeo,fernMat,Math.max(8,grassCount)),ob=new THREE.Object3D(),grassData:{x:number;z:number;y:number;h:number;phase:number;lean:number}[]=[];
+   const grassCount=(chunkBiome===2?18:chunkBiome===1?135:chunkBiome===0?420:285)*(isMobile ? 0.72 : 1)|0,gm=new THREE.InstancedMesh(tuftGeo,fernMat,Math.max(8,grassCount)),ob=new THREE.Object3D(),grassData:{x:number;z:number;y:number;h:number;phase:number;lean:number}[]=[];
    for(let n=0;n<grassCount;n++){const x=(rng()-.5)*chunkSize,z=(rng()-.5)*chunkSize,wx=group.position.x+x,wz=group.position.z+z,h=.55+rng()*.9,y=terrainHeight(wx,wz);grassData.push({x,z,y,h,phase:rng()*Math.PI*2,lean:.025+rng()*.055});ob.position.set(x,y,z);ob.rotation.set(0,rng()*Math.PI*2,0);ob.scale.set(.7+rng()*.55,h,.7+rng()*.55);ob.updateMatrix();gm.setMatrixAt(n,ob.matrix)}
    gm.instanceMatrix.needsUpdate=true;gm.computeBoundingSphere();group.add(gm);
    const props=new THREE.Group();group.add(props);
-   const treeCount=chunkBiome===0?10:chunkBiome===1?4:chunkBiome===3?2:0;
+   const treeCount=chunkBiome===0?(isMobile?16:22):chunkBiome===1?4:chunkBiome===3?2:0;
    for(let n=0;n<treeCount;n++){const x=(rng()-.5)*34,z=(rng()-.5)*34,wx=group.position.x+x,wz=group.position.z+z;if(Math.hypot(wx-camera.position.x,wz-camera.position.z)<7)continue;const scale=chunkBiome===0?.75+rng()*.8:.65+rng()*.5,t=new THREE.Group(),bark=new THREE.Mesh(new THREE.CylinderGeometry(.2*scale,.42*scale,4.8*scale,8),barkMats[Math.floor(rng()*barkMats.length)]);bark.position.y=2.4*scale;bark.castShadow=true;t.add(bark);
-    if(chunkBiome===0){for(let c=0;c<18;c++){const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(.72+rng()*.55,1),leafMats[Math.floor(rng()*leafMats.length)]);crown.position.set((rng()-.5)*4.2*scale,(4.2+rng()*2.2)*scale,(rng()-.5)*4.2*scale);crown.scale.set(1.35*scale,.72*scale,1.3*scale);crown.rotation.set(rng()*.5,rng()*Math.PI,rng()*.5);crown.castShadow=true;t.add(crown)}}else{const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2*scale,9,7),leafMats[2]);crown.position.y=4.4*scale;crown.scale.set(1.55,.65,1.25);t.add(crown)}
+    if(chunkBiome===0){for(let c=0;c<10;c++){const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(.9+rng()*.7,1),leafMats[Math.floor(rng()*leafMats.length)]);crown.position.set((rng()-.5)*4.8*scale,(3.8+rng()*2.6)*scale,(rng()-.5)*4.8*scale);crown.scale.set(1.55*scale,.82*scale,1.5*scale);crown.rotation.set(rng()*.5,rng()*Math.PI,rng()*.5);crown.castShadow=true;t.add(crown)}}else{const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2*scale,9,7),leafMats[2]);crown.position.y=4.4*scale;crown.scale.set(1.55,.65,1.25);t.add(crown)}
     t.position.set(x,terrainHeight(wx,wz),z);props.add(t);trees.push({group:t,body:t,health:5,fallen:false,falling:false,fallProgress:0,fallVelocity:0,fallSign:rng()>.5?1:-1,impact:0,x:wx,z:wz});
    }
    const rockCount=chunkBiome===3?17:chunkBiome===2?11:chunkBiome===1?5:2;
@@ -148,10 +148,12 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
  const selectHotbar=(i:number)=>{setSelectedSlot(i);const item=hotbar[i];if(!item){setTool("Mão");setMessage("Slot vazio selecionado.");return}setTool(item.tool);setMessage(item.label+" selecionado.");};
  return <main className="survival-game survival-3d"><div ref={host} className="world-3d-canvas"/>
  <header className="survival-top"><div className="survival-logo"><span>EV</span><div><b>EVOLUÇÃO 3D</b><small>TEMPORADA 01 · MATA FECHADA</small></div></div><div className="survival-time"><span className="sun-dot"/>{climate==="DIA"?"TEMPO FIRME":climate==="CHUVA"?"CHUVA":climate==="TEMPESTADE"?"TEMPESTADE":"TORNADO"}<i/>FLORESTA ÚMIDA</div><div className="survival-user">{playerName}</div></header>
- <section className="survival-status">{[["VIDA",health,"#a8d66c"],["FOME",hunger,"#d9b96d"],["SEDE",thirst,"#71b9d1"]].map(([label,value,color])=><div className="survival-stat" key={String(label)}><span>{label}</span><div><i style={{width:String(value)+"%",background:String(color)}}/></div><b>{value}%</b></div>)}</section>
+ 
  <div className="survival-objective"><small>PRIMEIRO DIA</small><b>Comece do zero: encontre recursos no chão</b><span>Arraste para olhar. WASD ou direcional para andar.</span></div>
  <div className="survival-actions"><button onClick={collect}>⌖ COLETAR</button><button onClick={equipStone}>◇ PEDRA</button><button onClick={hit}>GOLPEAR</button></div>
- <div className="survival-message">{message}</div>
+ <button type="button" className={"wrist-watch-trigger"+(watchOpen?" is-open":"")} onClick={()=>setWatchOpen(v=>!v)} aria-expanded={watchOpen} aria-label="Consultar relógio no pulso">⌚ <span>{watchOpen?"FECHAR":"PULSO"}</span></button>
+  {watchOpen&&<section className="wrist-watch-panel" aria-label="Relógio de sobrevivência"><div className="watch-heading"><span>EV · FIELD WATCH</span><button onClick={()=>setWatchOpen(false)} aria-label="Fechar relógio">×</button></div><div className="watch-clock">09:41 <small>DIA 01</small></div>{[["VIDA",health,"#a8d66c"],["FOME",hunger,"#d9b96d"],["SEDE",thirst,"#71b9d1"]].map(([label,value,color])=><div className="watch-stat" key={String(label)}><div><b>{label}</b><strong>{value}%</strong></div><span><i style={{width:String(value)+"%",background:String(color)}}/></span></div>)}<small className="watch-hint">Toque no botão do pulso para guardar o relógio.</small></section>}
+  <div className="survival-message">{message}</div>
  <div className="survival-panels">
   <button className="panel-toggle bag-toggle" onClick={()=>setBagOpen(v=>!v)} aria-expanded={bagOpen}>MOCHILA {bagOpen?"−":"+"}</button>
   {bagOpen&&<section className="survival-panel bag-panel"><b>MOCHILA</b><div>🪨 Pedra: {stone}</div><div>🪵 Madeira: {wood}</div><div>🪾 Gravetos: {sticks}</div><div>🌿 Fibra: {fiber}</div><div>🍃 Folhas: {leaves}</div><div>Na mão: {tool}</div></section>}
