@@ -398,3 +398,24 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 .survival-3d .build-panel .build-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .survival-3d .build-panel button{min-height:36px;border:1px solid #879d66;border-radius:8px;background:#263b27;color:#f2f6eb;font-weight:800;padding:7px}
 @media(orientation:landscape) and (max-height:600px){.survival-3d .build-panel{top:48px!important;max-height:55dvh;width:min(420px,calc(100vw - 240px))}}
+
+
+/* EVOLUÇÃO 3D — brighter natural lighting, readable crafting diagram */
+.survival-3d .craft-panel-3d{width:min(330px,calc(100vw - 20px));max-height:min(48dvh,480px);padding:12px;background:rgba(13,24,15,.97);}
+.survival-3d .craft-flow{display:grid;gap:5px;margin:9px 0 12px;}
+.survival-3d .craft-node{display:grid;gap:4px;padding:9px;border:1px solid #a9d77b66;border-radius:8px;background:linear-gradient(145deg,#243a25,#17271b);}
+.survival-3d .craft-node small{font-size:7px;letter-spacing:1px;color:#c4e995;font-weight:900;}
+.survival-3d .craft-node strong{font-size:10px;color:#f2f7eb;}
+.survival-3d .craft-node span{font-size:8px;color:#c1ceb8;}
+.survival-3d .craft-node button{margin-top:2px;text-align:center!important;background:#b8dc79!important;color:#172316!important;border-color:#d9efb1!important;font-weight:900;}
+.survival-3d .craft-node button:disabled{background:#52624a!important;color:#e2eadb!important;}
+.survival-3d .craft-arrow{text-align:center;color:#c4e995;font-size:16px;font-weight:900;line-height:1;}
+.survival-3d .craft-branches{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.survival-3d .craft-final{border-color:#d5e99a;background:linear-gradient(145deg,#344c2c,#1e3421);}
+.survival-3d .craft-section-title{margin:12px 0 6px;padding-top:9px;border-top:1px solid #d2e6bf38;font-size:8px;font-weight:900;letter-spacing:.8px;color:#c4e995;}
+.survival-3d .craft-recipe-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.survival-3d .craft-recipe{display:grid;gap:4px;padding:8px;border:1px solid #d2e6bf35;border-radius:7px;background:#18291b;}
+.survival-3d .craft-recipe b{font-size:8px;color:#eef4e7;}
+.survival-3d .craft-recipe small{font-size:7px;line-height:1.35;color:#b9c8ae;}
+.survival-3d .craft-recipe button{margin-top:2px!important;padding:7px!important;text-align:center!important;font-size:8px!important;}
+@media(max-width:768px){.survival-3d .craft-panel-3d{width:min(330px,calc(100vw - 20px));max-height:40dvh;padding:9px}.survival-3d .craft-node{padding:7px}.survival-3d .craft-recipe-grid{gap:5px}}
