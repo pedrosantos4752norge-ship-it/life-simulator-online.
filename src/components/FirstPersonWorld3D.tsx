@@ -9,6 +9,9 @@ type NatureTarget = { group: THREE.Group; kind: "rock"|"cactus"; health: number;
 
 export function FirstPersonWorld3D({ playerName = "Explorador" }: { playerName?: string }) {
  const host=useRef<HTMLDivElement>(null);
+ const rendererRef=useRef<THREE.WebGLRenderer|null>(null);
+ const [quality,setQuality]=useState<"BAIXO"|"MEDIO">(()=>((typeof navigator!=="undefined"&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))?"BAIXO":"MEDIO"));
+ const [graphicsOpen,setGraphicsOpen]=useState(false);
  const keys=useRef<Record<MoveKey,boolean>>({forward:false,back:false,left:false,right:false});
  const joystick=useRef({x:0,y:0});
  const [stickVisual,setStickVisual]=useState({x:0,y:0});
