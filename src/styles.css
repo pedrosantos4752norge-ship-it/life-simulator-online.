@@ -374,3 +374,18 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 @media(orientation:landscape) and (max-height:600px){.survival-3d .survival-panels{top:72px;width:148px}.survival-3d .survival-panels .survival-panel{max-height:38vh}}
 
 .survival-3d .wrist-watch-panel{display:none!important}
+
+/* EVOLUÇÃO 3D · HUD compacta e controles reposicionados */
+.survival-3d .survival-objective{display:none!important}
+.survival-3d .survival-panels{top:calc(62px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(138px,34vw)!important;display:flex!important;flex-direction:column!important;gap:5px!important}
+.survival-3d .survival-panels .panel-toggle{min-height:30px!important;padding:6px 8px!important;font-size:8px!important}
+.survival-3d .survival-panels .survival-panel{max-height:27vh!important;padding:7px!important;font-size:8px!important}
+.survival-3d .survival-panels .survival-panel button{padding:6px!important;font-size:8px!important}
+.survival-3d .wrist-watch-trigger{top:auto!important;right:12px!important;bottom:calc(150px + env(safe-area-inset-bottom))!important;width:38px;height:38px;padding:0!important;display:grid;place-items:center;font-size:17px!important}
+.survival-3d .wrist-watch-panel{display:none!important}
+.survival-3d .mobile-3d-controls{bottom:calc(48px + env(safe-area-inset-bottom))!important;left:7px!important;right:7px!important}
+.survival-3d .mobile-3d-controls .move-pad,.survival-3d .mobile-3d-controls .analog-stick{width:104px!important;height:104px!important}
+.survival-3d .mobile-3d-controls .analog-knob{width:42px!important;height:42px!important}
+.survival-3d .mobile-3d-controls .look-pad{gap:5px!important}
+.survival-3d .mobile-3d-controls .look-pad button{min-width:74px!important;padding:7px 8px!important;font-size:8px!important}
+@media(orientation:landscape) and (max-height:600px){.survival-3d .survival-panels{top:56px!important;width:130px!important}.survival-3d .mobile-3d-controls{bottom:40px!important}.survival-3d .mobile-3d-controls .move-pad,.survival-3d .mobile-3d-controls .analog-stick{width:82px!important;height:82px!important}.survival-3d .wrist-watch-trigger{bottom:108px!important}}
