@@ -389,3 +389,6 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 .survival-3d .mobile-3d-controls .look-pad{gap:5px!important}
 .survival-3d .mobile-3d-controls .look-pad button{min-width:74px!important;padding:7px 8px!important;font-size:8px!important}
 @media(orientation:landscape) and (max-height:600px){.survival-3d .survival-panels{top:56px!important;width:130px!important}.survival-3d .mobile-3d-controls{bottom:40px!important}.survival-3d .mobile-3d-controls .move-pad,.survival-3d .mobile-3d-controls .analog-stick{width:82px!important;height:82px!important}.survival-3d .wrist-watch-trigger{bottom:108px!important}}
+
+.survival-3d .wrist-watch-trigger{display:none!important}
+.survival-3d .survival-actions{z-index:8;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));}
