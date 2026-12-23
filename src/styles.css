@@ -332,3 +332,36 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 @keyframes watch-rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:768px){.survival-3d .wrist-watch-trigger{right:10px;bottom:calc(145px + env(safe-area-inset-bottom));padding:8px 10px}.survival-3d .wrist-watch-panel{right:10px;bottom:calc(190px + env(safe-area-inset-bottom));width:min(230px,calc(100vw - 28px));padding:12px}}
 @media(orientation:landscape) and (max-height:600px){.survival-3d .wrist-watch-trigger{right:12px;bottom:92px}.survival-3d .wrist-watch-panel{right:12px;bottom:140px;width:210px}}
+
+/* HUD mobile reorganizado: visão livre, relógio no cabeçalho e controles afastados. */
+.survival-3d .survival-status{display:none!important}
+.survival-3d .wrist-watch-trigger{top:8px;right:10px;bottom:auto;z-index:15;padding:7px 10px;font-size:14px}
+.survival-3d .wrist-watch-panel{top:54px;right:10px;bottom:auto;z-index:16}
+@media(max-width:700px){
+ .survival-3d .survival-user{display:none}
+ .survival-3d .survival-top{padding-right:54px}
+ .survival-3d .wrist-watch-trigger{top:calc(8px + env(safe-area-inset-top));right:9px;padding:6px 8px;min-width:36px;justify-content:center}
+ .survival-3d .wrist-watch-trigger span{display:none}
+ .survival-3d .wrist-watch-panel{top:calc(54px + env(safe-area-inset-top));right:8px;bottom:auto;width:min(235px,calc(100vw - 24px))}
+ .survival-3d .survival-objective{top:calc(60px + env(safe-area-inset-top));left:8px;right:8px;width:auto;max-width:none;padding:8px 10px}
+ .survival-3d .survival-objective b{font-size:9px}
+ .survival-3d .survival-objective span{font-size:7px}
+ .survival-3d .survival-panels{top:calc(132px + env(safe-area-inset-top));left:8px;right:8px;max-width:calc(100% - 16px);display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .survival-3d .panel-toggle{min-height:34px;font-size:8px}
+ .survival-3d .survival-actions{display:none}
+ .survival-3d .mobile-3d-controls{bottom:calc(58px + env(safe-area-inset-bottom));padding:0 10px}
+ .survival-3d .mobile-3d-controls .move-pad{width:clamp(96px,25vw,128px);height:clamp(96px,25vw,128px)}
+ .survival-3d .mobile-3d-controls .look-pad{display:flex;flex-direction:column;gap:6px}
+ .survival-3d .mobile-3d-controls .look-pad button{width:76px;height:36px;font-size:8px}
+ .survival-3d .mobile-3d-controls .look-pad .sprint-control{width:76px}
+ .survival-3d .survival-message{bottom:calc(112px + env(safe-area-inset-bottom));left:50%;width:min(68vw,420px);max-width:68vw;font-size:7px}
+ .survival-3d .survival-hotbar{bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(max-width:700px) and (orientation:landscape){
+ .survival-3d .survival-objective{top:calc(48px + env(safe-area-inset-top));left:auto;right:8px;width:min(300px,42vw)}
+ .survival-3d .survival-panels{top:calc(108px + env(safe-area-inset-top));left:8px;right:auto;width:min(48vw,340px);grid-template-columns:1fr 1fr}
+ .survival-3d .wrist-watch-trigger{top:8px;right:9px}
+ .survival-3d .wrist-watch-panel{top:48px;right:8px}
+ .survival-3d .mobile-3d-controls{bottom:calc(48px + env(safe-area-inset-bottom))}
+ .survival-3d .survival-message{bottom:calc(82px + env(safe-area-inset-bottom));width:42vw;max-width:42vw}
+}
