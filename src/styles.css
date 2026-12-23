@@ -430,3 +430,39 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 @media(max-width:640px){.craft-fullscreen{gap:9px;padding-left:9px;padding-right:9px}.craft-screen-header p{max-width:230px;font-size:9px}.craft-close{padding:8px;font-size:8px}.craft-resource-strip span{font-size:8px;padding:6px 8px}.craft-map-branches{grid-template-columns:1fr;gap:8px}.craft-map-card{padding:10px}.craft-map-card h2{font-size:12px}.craft-screen-footer{font-size:8px}.craft-screen-footer button{padding:8px;font-size:8px}}
 
 .survival-3d.crafting-active .survival-panels .craft-fullscreen{visibility:visible;pointer-events:auto;}
+
+/* MAPA DE CRIAÇÃO — layout independente do HUD e seguro para telas móveis */
+.survival-3d .craft-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;gap:9px!important;box-sizing:border-box!important;background:radial-gradient(ellipse at 50% 0%,#344c32 0%,#17271b 55%,#101a13 100%)!important;}
+.survival-3d .craft-screen-header{min-height:54px;align-items:center;gap:8px;}
+.survival-3d .craft-screen-header h1{font-size:clamp(17px,4vw,26px);line-height:1.08;}
+.survival-3d .craft-screen-header p{font-size:10px;line-height:1.3;max-width:42ch;}
+.survival-3d .craft-close{flex:none;padding:9px 10px;font-size:9px;}
+.survival-3d .craft-resource-strip{max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;}
+.survival-3d .craft-map-scroll{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:5px 3px 18px;}
+.survival-3d .craft-map{width:100%;max-width:920px;margin:0 auto;}
+.survival-3d .craft-map-branches{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+.survival-3d .craft-map-card{min-width:0;overflow-wrap:anywhere;}
+.survival-3d .craft-screen-footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid #d2e6bf38;}
+.survival-3d .craft-screen-footer span{font-size:9px;line-height:1.3;}
+.survival-3d .craft-screen-footer button{flex:none;}
+@media(max-width:700px){
+ .survival-3d .craft-fullscreen{gap:7px;padding:calc(8px + env(safe-area-inset-top)) 9px calc(8px + env(safe-area-inset-bottom))!important;}
+ .survival-3d .craft-screen-header{align-items:flex-start;}
+ .survival-3d .craft-screen-header p{max-width:29ch;font-size:9px;}
+ .survival-3d .craft-close{padding:8px 9px;font-size:8px;}
+ .survival-3d .craft-resource-strip span{font-size:8px;padding:6px 8px;}
+ .survival-3d .craft-map-root{padding:9px 13px;}
+ .survival-3d .craft-map-branches{grid-template-columns:minmax(0,1fr);gap:8px;}
+ .survival-3d .craft-map-card{padding:11px;gap:7px;}
+ .survival-3d .craft-map-card h2{font-size:12px;}
+ .survival-3d .craft-map-card p{font-size:9px;}
+ .survival-3d .craft-screen-footer span{font-size:8px;}
+ .survival-3d .craft-screen-footer button{padding:8px;font-size:8px;}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .survival-3d .craft-screen-header{min-height:42px;}
+ .survival-3d .craft-screen-header p{display:none;}
+ .survival-3d .craft-map-branches{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .survival-3d .craft-map-card{padding:8px;gap:5px;}
+ .survival-3d .craft-screen-footer span{display:none;}
+}
