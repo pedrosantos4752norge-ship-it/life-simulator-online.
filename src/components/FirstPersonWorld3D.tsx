@@ -12,12 +12,15 @@ export function FirstPersonWorld3D({ playerName = "Explorador" }: { playerName?:
  const rendererRef=useRef<THREE.WebGLRenderer|null>(null);
  const [quality,setQuality]=useState<"BAIXO"|"MEDIO">(()=>((typeof navigator!=="undefined"&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))?"BAIXO":"MEDIO"));
  const [graphicsOpen,setGraphicsOpen]=useState(false);
+  const [weatherEffectsQuality,setWeatherEffectsQuality]=useState<"DESLIGADO"|"BAIXO"|"MEDIO"|"ALTO">("BAIXO");
+  const weatherEffectsQualityRef=useRef<"DESLIGADO"|"BAIXO"|"MEDIO"|"ALTO">("BAIXO");
+  useEffect(()=>{weatherEffectsQualityRef.current=weatherEffectsQuality},[weatherEffectsQuality]);
  const keys=useRef<Record<MoveKey,boolean>>({forward:false,back:false,left:false,right:false});
  const joystick=useRef({x:0,y:0});
  const [stickVisual,setStickVisual]=useState({x:0,y:0});
  const actions=useRef<{collect:()=>void;hit:()=>void;mount:()=>void;build:(kind:string)=>void;climate:(v:Climate)=>void}|null>(null);
  const soundRef=useRef<((kind:string)=>void)|null>(null);
-type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
+type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO"|"NEVE";
  // Nova versão de mundo: todos começam no mesmo ponto inicial da temporada.
  const SAVE_KEY="evolucao3d-save-v3";
  const initial:any=null;
@@ -38,7 +41,19 @@ type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
   const hemi=new THREE.HemisphereLight("#e8f4df","#34452f",1.38);scene.add(hemi);
   const sun=new THREE.DirectionalLight("#fff1cf",2.55);sun.position.set(-22,34,14);sun.castShadow=!isMobile;sun.shadow.mapSize.set(isMobile?256:768,isMobile?256:768);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.0003;scene.add(sun);
   let seed=991;const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
-  let audioContext:AudioContext|null=null,lastStepSound=0,ambientGain:GainNode|null=null,ambientSource:AudioBufferSourceNode|null=null;let weatherClock=0;const weatherOrder:Climate[]=["DIA","CHUVA","TEMPESTADE","TORNADO"];
+   const rainLineCount=isMobile?180:520;
+   const rainPositions=new Float32Array(rainLineCount*6);
+   for(let i=0;i<rainLineCount;i++){const x=(rand()-.5)*34,z=(rand()-.5)*38,y=rand()*16;rainPositions.set([x,y,z,x-.12,y-1.15,z],i*6)}
+   const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute("position",new THREE.BufferAttribute(rainPositions,3));
+   const rainMat=new THREE.LineBasicMaterial({color:"#c8e6f5",transparent:true,opacity:.32,depthWrite:false});
+   const rain=new THREE.LineSegments(rainGeo,rainMat);rain.visible=false;scene.add(rain);
+   const snowCount=isMobile?110:320;const snowPositions=new Float32Array(snowCount*3);const snowDrift=new Float32Array(snowCount);
+   for(let i=0;i<snowCount;i++){snowPositions[i*3]=(rand()-.5)*34;snowPositions[i*3+1]=rand()*16;snowPositions[i*3+2]=(rand()-.5)*38;snowDrift[i]=.25+rand()*.75}
+   const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute("position",new THREE.BufferAttribute(snowPositions,3));
+   const snowMat=new THREE.PointsMaterial({color:"#eaf7ff",size:isMobile ? .095 : .13,transparent:true,opacity:.82,depthWrite:false,sizeAttenuation:true});
+   const snow=new THREE.Points(snowGeo,snowMat);snow.visible=false;scene.add(snow);
+
+  let audioContext:AudioContext|null=null,lastStepSound=0,ambientGain:GainNode|null=null,ambientSource:AudioBufferSourceNode|null=null;let weatherClock=0;const weatherOrder:Climate[]=["DIA","CHUVA","TEMPESTADE","TORNADO","NEVE"];
   const playSound=(kind:string)=>{try{if(!audioContext){const Ctx=window.AudioContext||(window as any).webkitAudioContext;if(!Ctx)return;audioContext=new Ctx()}if(audioContext.state==="suspended")void audioContext.resume();const ctx=audioContext;if(!ambientSource){const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.22;ambientSource=ctx.createBufferSource();ambientSource.buffer=buffer;ambientSource.loop=true;const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=520;ambientGain=ctx.createGain();ambientGain.gain.value=.018;ambientSource.connect(filter);filter.connect(ambientGain);ambientGain.connect(ctx.destination);ambientSource.start()}const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=kind==="wood"?"triangle":kind==="rain"?"sawtooth":"sine";const tones:Record<string,number>={step:kind==="step"?95:140,run:125,hit:kind==="hit"?105:180,collect:620,craft:420,animal:kind==="animal"?190:260,wood:kind==="wood"?72:120,thunder:kind==="thunder"?48:90};osc.frequency.setValueAtTime(tones[kind]??180,now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,(tones[kind]??180)*.55),now+.16);gain.gain.setValueAtTime(kind==="thunder"?.16:.055,now);gain.gain.exponentialRampToValueAtTime(.001,now+(kind==="thunder"?.9:.19));osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+(kind==="thunder"?.95:.2))}catch{}};
   soundRef.current=playSound;
   const mat=(color:string,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});const clayMat=mat("#98704c",1);
