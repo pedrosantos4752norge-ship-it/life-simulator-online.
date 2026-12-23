@@ -16,6 +16,7 @@ export function FirstPersonWorld3D({ playerName = "Explorador" }: { playerName?:
  const soundRef=useRef<((kind:string)=>void)|null>(null);
 type Climate = "DIA"|"CHUVA"|"TEMPESTADE"|"TORNADO";
  // Nova versão de mundo: todos começam no mesmo ponto inicial da temporada.
+ const SAVE_KEY="evolucao3d-save-v3";
  const initial:any=null;
  const [wood,setWood]=useState<number>(initial?.inventory?.wood??0),[stone,setStone]=useState<number>(initial?.inventory?.stone??0),[sticks,setSticks]=useState<number>(initial?.inventory?.sticks??0),[fiber,setFiber]=useState<number>(initial?.inventory?.fiber??0),[leaves,setLeaves]=useState<number>(initial?.inventory?.leaves??0),[planks,setPlanks]=useState<number>(initial?.inventory?.planks??0),[woodDust,setWoodDust]=useState<number>(initial?.inventory?.woodDust??0),[screws,setScrews]=useState<number>(initial?.inventory?.screws??0),[crusherBuilt,setCrusherBuilt]=useState(initial?.inventory?.crusherBuilt??false),[sawReady,setSawReady]=useState(initial?.inventory?.sawReady??false),[woodenPanels,setWoodenPanels]=useState<number>(initial?.inventory?.woodenPanels??0);
  const [tool,setTool]=useState<"Mão"|"Pedra"|"Machado"|"Faca"|"Enxada"|"Pá"|"Serrote"|"Picareta"|"Machado dos Elfos">(initial?.inventory?.tool??"Mão");
