@@ -392,3 +392,9 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 
 .survival-3d .wrist-watch-trigger{display:none!important}
 .survival-3d .survival-actions{z-index:8;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));}
+
+/* Painel de construção: aba superior central, sem cobrir os controles principais. */
+.survival-3d .build-panel{position:absolute!important;z-index:18!important;top:calc(62px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));max-height:42dvh;overflow:auto;box-sizing:border-box;background:rgba(12,22,14,.96);border:1px solid #b8dc79;border-radius:13px;padding:12px;color:#edf5e8;box-shadow:0 12px 36px #0009}
+.survival-3d .build-panel .build-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.survival-3d .build-panel button{min-height:36px;border:1px solid #879d66;border-radius:8px;background:#263b27;color:#f2f6eb;font-weight:800;padding:7px}
+@media(orientation:landscape) and (max-height:600px){.survival-3d .build-panel{top:48px!important;max-height:55dvh;width:min(420px,calc(100vw - 240px))}}
