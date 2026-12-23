@@ -365,3 +365,10 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
  .survival-3d .mobile-3d-controls{bottom:calc(48px + env(safe-area-inset-bottom))}
  .survival-3d .survival-message{bottom:calc(82px + env(safe-area-inset-bottom));width:42vw;max-width:42vw}
 }
+
+.survival-3d .survival-panels{position:absolute;z-index:12;left:12px;top:clamp(76px,10vh,112px);display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:min(190px,42vw);pointer-events:none}
+.survival-3d .survival-panels .panel-toggle{pointer-events:auto;width:100%;min-height:38px;text-align:left;padding:9px 12px;border-radius:11px;background:rgba(9,20,13,.86);border:1px solid rgba(183,220,121,.55);color:#e9f4e3;font-size:10px;font-weight:850;letter-spacing:.7px}
+.survival-3d .survival-panels .survival-panel{pointer-events:auto;position:relative;inset:auto;width:100%;max-height:34vh;overflow:auto;padding:11px;border-radius:12px;background:rgba(8,17,11,.94);border:1px solid rgba(183,220,121,.45);color:#edf5e8;font-size:10px}
+.survival-3d .survival-panels .survival-panel button{width:100%;margin-top:6px;padding:8px 6px;font-size:9px}
+@media(max-width:768px){.survival-3d .survival-panels{left:8px;top:clamp(78px,11vh,118px);width:min(156px,43vw);gap:5px}.survival-3d .survival-panels .panel-toggle{min-height:34px;padding:7px 9px;font-size:9px}.survival-3d .survival-panels .survival-panel{max-height:29vh;padding:8px;font-size:9px}}
+@media(orientation:landscape) and (max-height:600px){.survival-3d .survival-panels{top:72px;width:148px}.survival-3d .survival-panels .survival-panel{max-height:38vh}}
