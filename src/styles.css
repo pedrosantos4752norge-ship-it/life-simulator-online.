@@ -372,3 +372,5 @@ body{font-family:'DM Sans',sans-serif;overscroll-behavior:none}
 .survival-3d .survival-panels .survival-panel button{width:100%;margin-top:6px;padding:8px 6px;font-size:9px}
 @media(max-width:768px){.survival-3d .survival-panels{left:8px;top:clamp(78px,11vh,118px);width:min(156px,43vw);gap:5px}.survival-3d .survival-panels .panel-toggle{min-height:34px;padding:7px 9px;font-size:9px}.survival-3d .survival-panels .survival-panel{max-height:29vh;padding:8px;font-size:9px}}
 @media(orientation:landscape) and (max-height:600px){.survival-3d .survival-panels{top:72px;width:148px}.survival-3d .survival-panels .survival-panel{max-height:38vh}}
+
+.survival-3d .wrist-watch-panel{display:none!important}
